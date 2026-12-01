@@ -12,6 +12,7 @@ painterly images that look realistic. Theme is NOT Game of Thrones (that is only
 | Ring mark (header + footer) | SVG circle in `currentColor` | painted gold ring `<img>` | `src/components/icons.tsx`, `.ring-mark` in `src/styles.css`, `public/relics/ring.webp` |
 | Palantír card | CSS gradient orb + stand | painted glass orb + carved stone stand; swirl animation kept (opacity 0.55), `.orb-shine` hidden | `src/styles.css` (`.orb`, `.orb-swirl`, `.orb-shine`, `.orb-stand`), `public/relics/palantir*.webp` |
 | Voice agent card | waveform only | painted Horn of Gondor above the waveform (wave height 110px -> 70px) | `src/sections/Projects.tsx`, `.art-voice .horn` in `src/styles.css`, `public/relics/horn.webp` |
+| Cherry and Drishti cards (added with the Dec 2026 CV) | none | painted Mirror of Galadriel (CSS ripples on the water) and Amon Hen, the Seat of Seeing (a CSS sight-sweep from its star) | `src/sections/Projects.tsx` (`mirror`, `seat` art), `.art-mirror`, `.art-seat` in `src/styles.css`, `public/relics/mirror.webp`, `public/relics/seat.webp` |
 | Thrór's Map card | CSS gradient sheet | painted parchment with torn edges; moon, runes and scan overlays kept | `src/styles.css` (`.map-sheet`), `public/relics/thror-map.webp` |
 | `.gitignore` | | adds `.preview-build` | |
 
@@ -30,6 +31,7 @@ Higgsfield account had no credits. Scripts are in `tools/paint/`:
 - `paint.py`: shared toolkit (noise, masks, volume shading, brush strokes, Kuwahara painterly filter, soft vignette, sepia grade)
 - one script per place: `bagend.py`, `rivendell.py`, `eregion.py`, `moria.py`, `edoras.py`, `minastirith.py`, `havens.py`. Run `python bagend.py out.png` (640x640 RGBA), then convert to WebP.
 - `relics.py OUTDIR`: writes palantir, palantir-stand, thror-map, horn and ring (`.webp` + `.png`).
+- `relics2.py OUTDIR`: writes mirror and seat (`.webp` + `.png`), cropped to the painted area.
 
 To swap in photo-real art later (e.g. Higgsfield), keep the same file names, sizes and transparent soft edges, and no code changes are needed.
 

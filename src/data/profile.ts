@@ -37,7 +37,7 @@ export const research = [
     title: "Robustness of LLM Agents to Indirect Prompt Injection",
     when: "Sep 2026 – Oct 2026",
     kind: "Independent project",
-    github: "", // the project's repository, once it is public
+    github: "https://github.com/alpha730/Prompt-injection-Tester-",
     points: [
       "Built a LangGraph tool-using agent (Qwen via Groq) that answers remote-sensing questions over real Sentinel-2 NDVI, Sentinel-1 water-extent and ERA5 rainfall data for 6 regions in India.",
       "Designed 20 tasks with automatic answer checks, 5 injection styles (incl. Hindi) in 2 placements, and 2 defenses (untrusted-data tagging, action gate); ran 660 runs measuring attack success and task utility together, AgentDojo-style.",
@@ -56,9 +56,35 @@ export const research = [
 
 export const projects = [
   {
+    title: "Cherry: AI Shopping-Agent Visibility Tool",
+    stack: ["LangGraph", "RAG", "Scraping API", "LLM Agents"],
+    github: "https://github.com/alpha730/Cherry",
+    points: [
+      "Built an agentic tool that shows Indian online sellers how AI shopping agents see and rank their products, then suggests fixes to improve their listings.",
+      "Built a LangGraph multi-agent pipeline of 8 persona agents that target and collect data through a scraping API, running on real data, with a database storing user data; built end to end as a product.",
+      "Uses RAG over Amazon’s official documentation to ground listing recommendations in Amazon’s own guidelines.",
+    ],
+    relic: "The Mirror of Galadriel",
+    lore: "Look into the water and see yourself as others see you: how AI shopping agents rank a listing, and what would lift it.",
+    art: "mirror" as const,
+  },
+  {
+    title: "Drishti: AI Surveillance and Safety Platform",
+    stack: ["Python", "FastAPI", "React", "YOLOv8", "OpenCV", "SQLite"],
+    github: "https://github.com/ekjot9105-commits/AI-Border-Surveillance",
+    points: [
+      "Built a real-time AI camera-surveillance platform with a FastAPI backend and React/Vite dashboard, using YOLOv8 with ByteTrack to detect and track people and vehicles, and added fight, fire and smoke detection, virtual tripwires and phone-as-camera streaming over WebSockets.",
+      "Trained a custom YOLO model on a labelled dataset to detect safety threats such as fire, smoke and weapons, and deployed it in the live detection pipeline alongside the base model.",
+      "Stored incidents, alerts and evidence in a SQLite database (SQLAlchemy), with SHA-256 evidence hashing, auto-generated PDF incident reports and multi-channel alerts (email and webhooks).",
+    ],
+    relic: "Amon Hen, the Seat of Seeing",
+    lore: "Whoever sits there sees far and wide: every camera watched, and every fire, fight or weapon raised the moment it appears.",
+    art: "seat" as const,
+  },
+  {
     title: "AI-Powered Remote Sensing Analysis Platform",
     stack: ["Python", "PyTorch", "LangChain", "Rasterio/GDAL"],
-    github: "", // the project's repository
+    github: "https://github.com/alpha730/sih-project",
     points: [
       "Built an agentic system for Earth-observation tasks on multi-modal satellite imagery (SAR and multispectral), including visual question answering (VQA).",
       "Combined RAG, LLMs, PyTorch computer-vision models and geospatial processing (Rasterio/GDAL, GeoPandas).",
@@ -70,7 +96,7 @@ export const projects = [
   {
     title: "AI Voice Agent for Community Health Workers",
     stack: ["Next.js", "TypeScript", "Sarvam AI", "Groq", "Supabase"],
-    github: "",
+    github: "https://github.com/alpha730/ASHA-Voice-Logging-Agent",
     points: [
       "Developed a multilingual voice agent that converts spoken home-visit reports from ASHA and Anganwadi workers (Hindi, English, Marwari) into structured health records, using Sarvam Saaras v3 streaming speech-to-text, LLM-based extraction and Supabase.",
       "Engineered a safety-first child-triage pipeline (IMNCI) that separates LLM symptom extraction from a deterministic, source-cited rules engine built on the 2023 NHM guidelines; validated with 139 automated tests.",
@@ -82,7 +108,7 @@ export const projects = [
   {
     title: "Decade Hunt: Duolingo English Test × JECRC AR Game",
     stack: ["React", "TypeScript", "MindAR", "Firebase"],
-    github: "",
+    github: "https://github.com/alpha730/DUO-Game",
     points: [
       "Built and deployed the AR game for Duolingo's 10-year campaign at JECRC, Duolingo's partner college in India: students scan official Duolingo posters to catch “Lingos” in AR.",
       "Designed the game's level system (Lv 1, Lv 2, MAX), with streaks that players maintain to unlock higher levels; played by JECRC students at the campus event on Oct 22, 2026.",
@@ -118,6 +144,6 @@ export const certifications = [
   {
     title: "IBM RAG and Agentic AI Professional Certificate",
     issuer: "Coursera",
-    url: "https://www.coursera.org/account/accomplishments/specialization/G5XB7X5DNOF3?utm_source=link&utm_medium=certificate&utm_content=cert_image&utm_campaign=sharing_cta&utm_product=prof", // the "View certificate" link
+    url: "https://coursera.org/share/21cbf7489d3d76909a2a32c238e6b88e", // the "View certificate" link
   },
 ]

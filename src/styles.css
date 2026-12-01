@@ -1939,6 +1939,95 @@ html:not(.has-cursor) .cursor {
   color: #c9a24f;
 }
 
+/* the Mirror of Galadriel: rings spread over the starlit water */
+.art-mirror,
+.art-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.mirror {
+  position: relative;
+  width: min(250px, 80%);
+}
+
+.mirror img,
+.seat img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 12px rgba(30, 18, 6, 0.4));
+}
+
+/* the water's surface, measured from the painting: 5% in from the left, 4.5% down, 89% x 16% */
+.mirror-water {
+  position: absolute;
+  left: 5.2%;
+  top: 4.5%;
+  width: 89.3%;
+  height: 16.4%;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mirror-water i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 60%;
+  height: 100%;
+  border: 1px solid rgba(220, 235, 255, 0.7);
+  border-radius: 50%;
+  translate: -50% -50%;
+  opacity: 0;
+  animation: ripple 3.6s ease-out infinite;
+}
+
+.mirror-water i:nth-child(2) {
+  animation-delay: 1.2s;
+}
+
+.mirror-water i:nth-child(3) {
+  animation-delay: 2.4s;
+}
+
+@keyframes ripple {
+  0% {
+    scale: 0.15;
+    opacity: 0.9;
+  }
+  100% {
+    scale: 1.7;
+    opacity: 0;
+  }
+}
+
+/* Amon Hen: the sight sweeps round from the star on the seat */
+.seat {
+  position: relative;
+  width: min(200px, 66%);
+}
+
+.seat-sweep {
+  position: absolute;
+  left: 49.6%;
+  top: 29.2%;
+  width: 190%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(240, 196, 90, 0.42), rgba(240, 196, 90, 0) 55deg, transparent 360deg);
+  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent);
+  mask: radial-gradient(closest-side, #000 55%, transparent);
+  animation: spin 6s linear infinite;
+  pointer-events: none;
+}
+
 /* Thrór's Map: a light sweeps over the parchment and the moon-letters answer it */
 .art-map {
   display: flex;
@@ -3180,6 +3269,8 @@ html.is-egg .mark-link {
 @media (prefers-reduced-motion: reduce) {
   .hero-hint::before,
   .orb-swirl,
+  .mirror-water i,
+  .seat-sweep,
   .wave span,
   .map-runes,
   .map-scan,

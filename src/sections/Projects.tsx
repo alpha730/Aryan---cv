@@ -6,7 +6,35 @@ import { Arrow } from "../components/icons"
 import { projects } from "../data/profile"
 import { morphTrigger } from "../motion/scene"
 
-function RelicArt({ kind }: { kind: "palantir" | "voice" | "map" }) {
+function RelicArt({ kind }: { kind: "mirror" | "seat" | "palantir" | "voice" | "map" }) {
+  if (kind === "mirror") {
+    // the Mirror of Galadriel: rings spread over the starlit water, one for each seeker that looks in
+    return (
+      <div className="relic-art art-mirror" aria-hidden="true">
+        <div className="mirror">
+          <img src={`${import.meta.env.BASE_URL}relics/mirror.webp`} alt="" />
+          <span className="mirror-water">
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+        <p className="wave-lang">8 seekers · 1 listing</p>
+      </div>
+    )
+  }
+  if (kind === "seat") {
+    // Amon Hen: from the seat the sight sweeps over all the land, and what it finds is marked
+    return (
+      <div className="relic-art art-seat" aria-hidden="true">
+        <div className="seat">
+          <span className="seat-sweep" />
+          <img src={`${import.meta.env.BASE_URL}relics/seat.webp`} alt="" />
+        </div>
+        <p className="wave-lang">people · vehicles · fire · smoke</p>
+      </div>
+    )
+  }
   if (kind === "map") {
     // moon-letters: runes that show only when the light falls right, as a Lingo does when its poster is scanned
     return (
@@ -56,9 +84,12 @@ function Projects() {
     const card = el.querySelector<HTMLElement>(".tc")!
     const pinEl = el.querySelector<HTMLElement>(".forge-pin")!
     const track = el.querySelector<HTMLElement>(".forge-track")!
-    const [, second, third] = Array.from(el.querySelectorAll<HTMLElement>(".relic"))
+    // the map drifts twice while the projects walk past: halfway along, and at the last one
+    const relics = Array.from(el.querySelectorAll<HTMLElement>(".relic"))
+    const second = relics[Math.round((relics.length - 1) / 2)]
+    const third = relics[relics.length - 1]
     const ctx = gsap.context(() => {
-      // Nenya's water catches fire: Narya, which then cools into the Palantír behind the first project
+      // the map draws close on Eregion, then settles behind the first project
       morphTrigger(4, { trigger: card, start: "top 75%", end: "top 5%" })
       morphTrigger(5, { trigger: pinEl, start: "top bottom", end: "top top" })
     }, el)
@@ -90,9 +121,9 @@ function Projects() {
               onScrubComplete: () => skewTo(0),
             },
           })
-          // the Palantír pours itself into the Horn as the second project arrives
+          // the map drifts on as the middle project arrives
           if (second) morphTrigger(6, { trigger: second, containerAnimation: walk, start: "left 85%", end: "left 30%" })
-          // and the Horn unrolls into Thrór's Map for the third
+          // and again for the last
           if (third) morphTrigger(7, { trigger: third, containerAnimation: walk, start: "left 85%", end: "left 30%" })
           if (motion) {
             gsap.from(".forge-end .split-char", {
