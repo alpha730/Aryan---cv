@@ -1,22 +1,20 @@
-import { memo, useEffect, useLayoutEffect, useRef } from "react"
+﻿import { memo, useEffect, useLayoutEffect, useRef } from "react"
 import gsap from "gsap"
-import { SplitChars } from "../components/Split"
+import { SplitWords } from "../components/Split"
 import { Arrow } from "../components/icons"
 import { ProfileLinks } from "../components/Profiles"
 import { profile } from "../data/profile"
-import { decode } from "../motion/text"
 
-const HIDDEN = [".hero-eyebrow", ".hero-body", ".hero-ctas > *", ".hero-hint"]
+const TITLE_WORDS = ".hero-h1 .split-w"
+const DETAILS = [".hero-eyebrow", ".hero-accent", ".hero-body", ".hero-ctas", ".hero-hint"]
 
-/** The map lies on the stage behind; this is the writing set beside it. */
-function Hero({ revealed }: { revealed: boolean }) {
+function Hero({ revealed, introSkipped }: { revealed: boolean; introSkipped: boolean }) {
   const ref = useRef<HTMLElement>(null)
 
-  // everything waits behind the cover
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
-      gsap.set(".hero-h1 .split-char", { opacity: 0, yPercent: 60, rotateX: -70, filter: "blur(10px)" })
-      gsap.set(HIDDEN, { opacity: 0, y: 24 })
+      gsap.set(TITLE_WORDS, { opacity: 0, yPercent: 32 })
+      gsap.set(DETAILS, { opacity: 0, y: 9 })
     }, ref)
     return () => ctx.revert()
   }, [])
@@ -27,73 +25,47 @@ function Hero({ revealed }: { revealed: boolean }) {
     const mm = gsap.matchMedia(root ?? undefined)
     mm.add(
       { motion: "(prefers-reduced-motion: no-preference)", still: "(prefers-reduced-motion: reduce)" },
-      (c) => {
-        if (c.conditions?.still) {
-          gsap.set(".hero-h1 .split-char", { opacity: 1, yPercent: 0, rotateX: 0, filter: "none" })
-          gsap.set(HIDDEN, { opacity: 1, y: 0 })
+      (context) => {
+        const still = context.conditions?.still
+        const fadeOnScroll = () => {
+          gsap.to([".hero-title-block", ".hero-aside", ".hero-hint"], {
+            opacity: 0,
+            y: -26,
+            ease: "none",
+            scrollTrigger: { trigger: root, start: "top top", end: "bottom top", scrub: 0.6 },
+          })
+        }
+
+        if (still || introSkipped) {
+          gsap.set(TITLE_WORDS, { opacity: 1, yPercent: 0 })
+          gsap.set(DETAILS, { opacity: 1, y: 0 })
+          if (!still) fadeOnScroll()
           return
         }
-        const eyebrow = root?.querySelector<HTMLElement>(".hero-eyebrow")
         gsap
-          .timeline({ delay: 0.55, onComplete: () => c.add(scrollOut) })
-          .to(".hero-eyebrow", { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, 0.2)
-          .add(() => {
-            if (eyebrow) decode(eyebrow)
-          }, 0.2)
-          .to(
-            ".hero-h1 .split-char",
-            { opacity: 1, yPercent: 0, rotateX: 0, filter: "blur(0px)", duration: 1.1, ease: "power3.out", stagger: 0.035 },
-            0.35
-          )
-          .to([".hero-body", ".hero-ctas > *"], { opacity: 1, y: 0, duration: 0.9, ease: "power3.out", stagger: 0.08 }, 0.95)
-          .to(".hero-hint", { opacity: 1, y: 0, duration: 0.8 }, 1.4)
-
-        // as you leave, the words lift off the page
-        function scrollOut() {
-          gsap
-            .timeline({ scrollTrigger: { trigger: root, start: "top top", end: "bottom top", scrub: 0.6 } })
-            .fromTo(
-              ".hero-h1 .split-char",
-              { opacity: 1, y: 0, filter: "blur(0px)" },
-              {
-                opacity: 0,
-                y: (i: number) => -50 - ((i * 37) % 110),
-                filter: "blur(6px)",
-                stagger: { each: 0.012, from: "random" },
-                ease: "none",
-                immediateRender: false,
-              },
-              0
-            )
-            .fromTo([".hero-eyebrow", ".hero-aside"], { opacity: 1, y: 0 }, { opacity: 0, y: -70, ease: "none", immediateRender: false }, 0)
-            .fromTo(".hero-hint", { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "none", immediateRender: false }, 0)
-        }
+          .timeline({ delay: 0.45, onComplete: () => context.add(fadeOnScroll) })
+          .to(".hero-eyebrow", { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }, 0)
+          .to(TITLE_WORDS, { opacity: 1, yPercent: 0, duration: 0.54, ease: "power3.out", stagger: 0.1 }, 0.08)
+          .to(DETAILS.slice(1), { opacity: 1, y: 0, duration: 0.46, ease: "power2.out", stagger: 0.08 }, 0.34)
       }
     )
     return () => mm.revert()
-  }, [revealed])
+  }, [revealed, introSkipped])
 
   return (
     <section ref={ref} className="hero" id="top" aria-label="Introduction">
-      <p className="hero-hint" aria-hidden="true">
-        Scroll to follow the road
-      </p>
+      <p className="hero-hint" aria-hidden="true">Scroll to follow the road</p>
       <div className="hero-copy">
-        <div>
+        <div className="hero-title-block">
           <p className="hero-eyebrow">B.Tech · Jaipur, India</p>
-          <h1 className="hero-h1">
-            <span className="hero-line">
-              <SplitChars text={profile.name} />
-            </span>
-            <span className="hero-line hero-accent">
-              <SplitChars text="AI & ML, to rule them all." />
-            </span>
+          <h1 className="hero-h1" id="hero-title" tabIndex={-1}>
+            <SplitWords text={profile.name} />
           </h1>
+          <p className="hero-accent">Earth observation &amp; AI security</p>
         </div>
         <div className="hero-aside">
           <p className="hero-body">
-            I forge LLM agents that read the Earth from orbit, and I test whether they can be corrupted by what they
-            read.
+            I build LLM agents that read the Earth from orbit and study how they hold up against indirect prompt injection.
           </p>
           <div className="hero-ctas">
             <a className="btn" href="#education">

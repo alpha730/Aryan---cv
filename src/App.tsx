@@ -37,6 +37,7 @@ export default function App() {
   const [ready, setReady] = useState(false)
   /** the book has begun to open */
   const [revealed, setRevealed] = useState(false)
+  const [introSkipped, setIntroSkipped] = useState(false)
   /** the cover is gone and the page may scroll */
   const [loaded, setLoaded] = useState(false)
 
@@ -99,6 +100,9 @@ export default function App() {
   // the page holds still until the book has opened
   useEffect(() => {
     const root = document.documentElement
+    document.querySelectorAll<HTMLElement>(".skip, .hud-top, main, .footer").forEach((el) => {
+      el.inert = !loaded
+    })
     if (!loaded) {
       root.classList.add("is-loading")
       scene.lenis?.stop()
@@ -108,13 +112,17 @@ export default function App() {
     scene.lenis?.start()
     scene.relayout(true)
     ScrollTrigger.refresh()
-  }, [loaded])
+    if (introSkipped) document.getElementById("hero-title")?.focus({ preventScroll: true })
+  }, [loaded, introSkipped])
 
   const onOpen = useCallback(() => {
     scene.relayout(true)
     setRevealed(true)
   }, [])
-  const onDone = useCallback(() => setLoaded(true), [])
+  const onDone = useCallback((skipped = false) => {
+    setIntroSkipped(skipped)
+    setLoaded(true)
+  }, [])
 
   return (
     <>
@@ -125,7 +133,7 @@ export default function App() {
       <MapStage />
       <Hud revealed={revealed} />
       <main id="main">
-        <Hero revealed={revealed} />
+        <Hero revealed={revealed} introSkipped={introSkipped} />
         <Marquee />
         <Education />
         <Research />

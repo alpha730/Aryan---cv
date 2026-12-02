@@ -3,7 +3,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 import type Lenis from "lenis"
 import { REGION, ROUTE } from "../map/geo"
 import { decode } from "./text"
-import { KEYFRAMES, REALMS, ROMAN, STOPS, TRANSITIONS, frameCam, type Cam } from "./world"
+import { KEYFRAMES, REALMS, ROMAN, STOP, STOPS, TRANSITIONS, frameCam, type Cam } from "./world"
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -33,6 +33,8 @@ export interface MapParts {
   road: SVGSVGElement
   route: SVGPathElement
   head: SVGGElement
+  needle: SVGGElement
+  traces: SVGGElement[]
   marks: SVGGElement[]
   /** the beacon-fires, and the dusk that falls when they are lit */
   fires: SVGGElement[]
@@ -41,9 +43,9 @@ export interface MapParts {
   fogL: HTMLElement
 }
 
-/** the road's dashes, written out once: nine units of ink, six of paper */
-const DASH = 9
-const GAP = 6
+/** The travelled route uses longer, more legible strokes than the plan. */
+const DASH = 12
+const GAP = 5
 const DASHES = `${DASH} ${GAP} `.repeat(Math.ceil(ROUTE.total / (DASH + GAP)) + 1)
 const PAIR = `${DASH} ${GAP} `.length
 
@@ -155,6 +157,7 @@ class Scene {
     const ka = KEYFRAMES[i]
     const kb = KEYFRAMES[i + 1]
     const e = smooth(t)
+    const travelArc = ka.stop === kb.stop ? 0 : Math.sin(Math.PI * t)
     const vw = this.layoutW
     const vh = this.layoutH
 
@@ -165,18 +168,18 @@ class Scene {
     // the road: as far as the door of the place we have reached
     const dist = lerp(ROUTE.doors[ka.stop], ROUTE.doors[kb.stop], e)
     const head = ROUTE.at(dist)
-    if (ka.stop !== kb.stop) {
+    if (travelArc > 0) {
       // between two places the view follows the traveller, and rises to see the way
       const da = STOPS[ka.stop].door
       const db = STOPS[kb.stop].door
-      const arc = Math.sin(Math.PI * t)
-      cx += (head[0] - lerp(da[0], db[0], e)) * arc
-      cy += (head[1] - lerp(da[1], db[1], e)) * arc
+      cx += (head[0] - lerp(da[0], db[0], e)) * travelArc
+      cy += (head[1] - lerp(da[1], db[1], e)) * travelArc
       const far = Math.hypot(B.cx - A.cx, B.cy - A.cy) * Math.min(A.s, B.s)
-      s *= 1 - clamp(far / (vw * 2.2), 0, 0.7) * arc
+      s *= 1 - clamp(far / (vw * 2.2), 0, 0.7) * travelArc
     }
 
-    let dim = lerp(A.dim, B.dim, e)
+    const readingDim = lerp(A.dim, B.dim, e)
+    let dim = lerp(readingDim, 1, 0.4 * travelArc)
     let fogB = lerp(A.fogB, B.fogB, e)
     let fogL = lerp(A.fogL, B.fogL, e)
 
@@ -215,11 +218,41 @@ class Scene {
     const rest = dist - whole * (DASH + GAP)
     const dash = DASHES.slice(0, whole * PAIR) + (rest < DASH ? `${rest.toFixed(1)} ` : `${DASH} ${GAP} 0 `) + (ROUTE.total + 40).toFixed(0)
     m.route.setAttribute("stroke-dasharray", dash)
-    m.route.setAttribute("stroke-width", clamp(2.3 * inv, 1.4, 9).toFixed(2))
-    m.head.setAttribute("transform", `translate(${head[0].toFixed(1)} ${head[1].toFixed(1)}) scale(${inv.toFixed(3)})`)
-    this.put("head", m.head, "opacity", dist > 1 ? "1" : "0")
+    m.route.setAttribute("stroke-width", clamp(2.45 * inv, 1.4, 9).toFixed(2))
+
+    const legStart = ROUTE.doors[ka.stop]
+    const legEnd = ROUTE.doors[kb.stop]
+    const clearance = Math.min(dist - legStart, legEnd - dist) * s
+    const moving = ramp(10, 28, clearance)
+    const seaStart = ROUTE.doors[STOP.gondor]
+    this.put("head", m.head, "opacity", moving.toFixed(3))
+    if (moving > 0) {
+      m.head.setAttribute("transform", `translate(${head[0].toFixed(1)} ${head[1].toFixed(1)}) scale(${inv.toFixed(3)})`)
+      const sailing = dist > seaStart
+      m.head.classList.toggle("is-sailing", sailing)
+      m.needle.setAttribute("transform", sailing ? "" : `rotate(${ROUTE.bearing(dist).toFixed(1)})`)
+    }
+
+    // Leave a short procession of bootprints on land and ripples on the final voyage.
+    const spacing = 12 * 2 ** Math.max(0, Math.round(Math.log2(inv)))
+    const newestPrint = Math.floor((dist - 10 * inv) / spacing) * spacing
+    for (const [index, trace] of m.traces.entries()) {
+      const at = newestPrint - index * spacing
+      const ink = moving * ramp(8, 20, (dist - at) * s) * (1 - index / m.traces.length) * ramp(0, 12, (at - legStart) * s)
+      this.put(`trace${index}`, trace, "opacity", ink.toFixed(3))
+      if (ink < 0.005) continue
+      const [px, py] = ROUTE.at(at)
+      trace.classList.toggle("is-sailing", at > seaStart)
+      trace.setAttribute("transform", `translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${ROUTE.bearing(at).toFixed(1)}) scale(${inv.toFixed(3)})`)
+    }
+
     const k = (vw < 640 ? 0.82 : 1) * inv
-    for (const mark of m.marks) mark.setAttribute("transform", `translate(${mark.dataset.x} ${mark.dataset.y}) scale(${k.toFixed(3)})`)
+    for (const [index, mark] of m.marks.entries()) {
+      const waypoint = ROUTE.doors[index]
+      mark.classList.toggle("is-reached", this.stage > 0.55 && dist + 0.8 >= waypoint)
+      mark.classList.toggle("is-current", this.stage > 0.55 && Math.abs(waypoint - dist) * s < 10)
+      mark.setAttribute("transform", `translate(${mark.dataset.x} ${mark.dataset.y}) scale(${k.toFixed(3)})`)
+    }
     if (g > 0) for (const fire of m.fires) fire.setAttribute("transform", `translate(${fire.dataset.x} ${fire.dataset.y}) scale(${(inv * (vw < 640 ? 0.8 : 1.15)).toFixed(3)})`)
 
     // parchment drawn up behind the words

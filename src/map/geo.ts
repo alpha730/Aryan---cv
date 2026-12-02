@@ -270,6 +270,11 @@ function road() {
       const t = (want - cum[lo]) / span
       return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * t, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * t]
     },
+    bearing(dist: number) {
+      const [x0, y0] = this.at(dist - 5)
+      const [x1, y1] = this.at(dist + 5)
+      return (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI
+    },
   }
 }
 

@@ -182,6 +182,8 @@ function MapStage() {
       road: q<SVGSVGElement>(".map-road"),
       route: q<SVGPathElement>(".route-done"),
       head: q<SVGGElement>(".route-head"),
+      needle: q<SVGGElement>(".head-needle"),
+      traces: Array.from(root.querySelectorAll<SVGGElement>(".route-trace")),
       marks: Array.from(root.querySelectorAll<SVGGElement>(".mark")),
       fires: Array.from(root.querySelectorAll<SVGGElement>(".fire")),
       dusk: q<HTMLElement>(".dusk"),
@@ -218,10 +220,19 @@ function MapStage() {
             </linearGradient>
           </defs>
           <path className="route-done" d={ROUTE.d} />
+          <g className="route-decoration">
+            {Array.from({ length: 6 }, (_, i) => (
+              <g key={i} className="route-trace">
+                <path className="route-steps" d="M-6-5.8h1.7v2.3H-6ZM-3.3-5.8c1.5-.8 4-.5 4.2.8.3 1.4-1.7 2-4 1.5ZM-1 4h1.7v2.3H-1ZM1.7 4c1.5-.8 4-.5 4.2.8.3 1.4-1.7 2-4 1.5Z" />
+                <path className="route-wake" d="M-6-6c2 0 2.5 1.6 4.5 1.6S1-6 3-6M-3 5.5c2 0 2.5 1.6 4.5 1.6S4 5.5 6 5.5" />
+              </g>
+            ))}
+          </g>
           {CHAPTERS.map((c, i) => (
             <a key={c.id} href={"#" + c.id} tabIndex={-1} className="mark-link">
               <g className="mark" data-x={STOPS[i].door[0]} data-y={STOPS[i].door[1]}>
                 <circle className="mark-hit" r="17" />
+                <circle className="mark-stamp" r="13.5" />
                 <circle className="mark-ring" r="10" />
                 {c.num ? (
                   <text className="mark-num" y="3.400" textAnchor="middle">
@@ -257,8 +268,15 @@ function MapStage() {
             </g>
           ))}
           <g className="route-head">
-            <circle className="head-pulse" r="9" />
-            <circle className="head-dot" r="3.600" />
+            <circle className="head-face" r="9.5" />
+            <path className="head-ticks" d="M0-7v1.5M0 5.5V7M-7 0h1.5M5.5 0H7" />
+            <g className="head-needle">
+              <g className="head-bearing">
+                <path d="M6.8 0 0-2.6V2.6Z" />
+                <path className="head-tail" d="M-6.8 0 0-2.6V2.6Z" />
+              </g>
+              <path className="head-sail" d="M5.2 2.5H-5l2.1 2.2h6.4ZM.4-5.3-3.7.8H3Z" />
+            </g>
           </g>
         </svg>
       </div>
