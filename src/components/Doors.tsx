@@ -66,7 +66,8 @@ function Doors() {
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return
       if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return
       typed = (typed + e.key.toLowerCase()).slice(-PASSWORD.length)
-      if (typed === PASSWORD && !document.documentElement.classList.contains("is-loading")) {
+      const classes = document.documentElement.classList
+      if (typed === PASSWORD && !classes.contains("is-loading") && !classes.contains("is-beacons")) {
         typed = ""
         setOpen(true)
         setSpoken(true)

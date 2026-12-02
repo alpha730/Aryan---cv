@@ -133,7 +133,7 @@ function Contact() {
           <CopyEmail />
           <div className="egg-wrap">
             <p className="egg-hint">— one last thing, before you go —</p>
-            <button type="button" className="egg-btn" onClick={() => openEgg("beacons")}>
+            <button type="button" className="egg-btn" aria-haspopup="dialog" onClick={() => openEgg("beacons")}>
               <FlameIcon />
               Light the beacons
             </button>

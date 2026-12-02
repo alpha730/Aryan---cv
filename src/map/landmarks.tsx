@@ -7,6 +7,7 @@
  * Anything inside .fine fades out when the map is seen from far away.
  */
 import { STOP, STOPS } from "../motion/world"
+import { COMPASS } from "./geo"
 
 const at = (stop: number) => `translate(${STOPS[stop].at[0]} ${STOPS[stop].at[1]})`
 
@@ -241,36 +242,12 @@ function GreyHavens() {
 function Elsewhere() {
   return (
     <>
-      {/* Mount Doom */}
-      <g transform="translate(2470 1215)">
-        <path className="i c-ash" d="M-24 14L-7-14H7L24 14" />
-        <path className="i n r" d="M-3-14L-6 2M2-14l4 12M0-14v7" />
-        <path className="i n f" d="M0-17c-7-6 6-10 0-18c-4-6 7-9 4-16" />
-      </g>
-      {/* Barad-dûr, and the Eye */}
-      <g transform="translate(2560 1140)">
-        <path className="i c-dark" d="M-7 14L-5-18L-8-30L-3-24L-1.500-34H1.500L3-24L8-30L5-18L7 14" />
-        <ellipse className="i r eye" cx="0" cy="-41" rx="5.500" ry="2.800" />
-        <path className="i n r" d="M0-43.400v4.800" />
-      </g>
-      {/* Orthanc, in the ring of Isengard */}
-      <g transform="translate(1775 1045)">
-        <ellipse className="i n" cx="0" cy="9" rx="13" ry="4.500" />
-        <path className="i c-dark" d="M-3 9V-14L-5.500-21L-2-17L0-23L2-17L5.500-21L3-14V9" />
-      </g>
-      {/* Weathertop */}
-      <g transform="translate(1598 566)">
-        <path className="i c-grass" d="M-15 8Q-2-17 15 8" />
-        <path className="i n f" d="M-4-5v-3M0-6.500v-3M4-5v-3" />
-      </g>
-      {/* Bree */}
-      <g transform="translate(1480 580)">
-        <path className="i c-straw" d="M-9 4v-5l4-4l4 4v5zM1 4v-4l3.500-3.500L8 0v4z" />
-      </g>
-      {/* Dol Guldur */}
-      <g transform="translate(2196 742)">
-        <path className="i c-dark" d="M-10 8Q0-6 10 8M-2.500 2V-12L0-17L2.500-12V2" />
-      </g>
+      <LandmarkIcon src="mount-doom" label="Mount Doom" x={2470} y={1184} size={57} />
+      <LandmarkIcon src="barad-dur" label="Barad-dûr" x={2560} y={1108} size={56} />
+      <LandmarkIcon src="isengard" label="Orthanc at Isengard" x={1775} y={1014} size={48} />
+      <LandmarkIcon src="weathertop" label="Weathertop" x={1598} y={540} size={41} />
+      <LandmarkIcon src="bree" label="Bree" x={1481} y={558} size={30} />
+      <LandmarkIcon src="dol-guldur" label="Dol Guldur" x={2192} y={710} size={45} />
       {/* towns and old cities */}
       {[
         [1500, 880],
@@ -290,7 +267,7 @@ function Elsewhere() {
 
 function Compass() {
   return (
-    <g transform="translate(1085 1265)">
+    <g transform={`translate(${COMPASS.join(" ")})`}>
       <circle className="i n f" r="30" />
       <circle className="i n f" r="27" />
       <path className="i c-sand" d={starPath(0, 0, 34, 7, 4)} transform="rotate(45)" />
@@ -304,9 +281,8 @@ function Compass() {
 }
 
 /**
- * The painted places: a small realistic vignette for each stop of the road,
- * laid over the parchment where the ink sketch used to stand. Each picture is
- * 130 units square, set a little above the stop. Set SKETCH to bring the ink back.
+ * The generated miniatures sit above the road. Each chapter has its own
+ * silhouette at the overview scale, where the smallest details disappear.
  *
  * Eregion and Moria stand close together, and the road reaches Eregion between
  * them: Eregion is nudged towards its marker and Moria made a little smaller
@@ -314,20 +290,22 @@ function Compass() {
  */
 const SKETCH = false
 
-function Painted({ stop, src, label, size = 130, dx = 0, dy = 0 }: { stop: number; src: string; label: string; size?: number; dx?: number; dy?: number }) {
+function LandmarkIcon({ src, label, x, y, size }: { src: string; label: string; x: number; y: number; size: number }) {
   return (
-    <g transform={at(stop)} className="painted">
-      <image
-        href={`${import.meta.env.BASE_URL}landmarks/${src}.webp`}
-        x={-size / 2 + dx}
-        y={(-size * 70) / 130 + dy}
-        width={size}
-        height={size}
-        preserveAspectRatio="xMidYMid meet"
-        aria-label={label}
-      />
-    </g>
+    <image
+      href={`${import.meta.env.BASE_URL}landmarks/${src}.webp`}
+      x={x - size / 2}
+      y={y}
+      width={size}
+      height={size}
+      aria-label={label}
+    />
   )
+}
+
+function Painted({ stop, src, label, size = 130, dx = 0, dy = 0 }: { stop: number; src: string; label: string; size?: number; dx?: number; dy?: number }) {
+  const [x, y] = STOPS[stop].at
+  return <LandmarkIcon src={src} label={label} x={x + dx} y={y - (size * 70) / 130 + dy} size={size} />
 }
 
 export default function Landmarks() {

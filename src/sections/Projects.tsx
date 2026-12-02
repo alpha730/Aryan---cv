@@ -96,7 +96,8 @@ function Projects() {
 
     const mm = gsap.matchMedia(el)
     mm.add(
-      { wide: "(min-width: 900px)", motion: "(prefers-reduced-motion: no-preference)" },
+      // Both feature queries can be false, but the map still needs its scroll triggers.
+      { all: "all", wide: "(min-width: 900px)", motion: "(prefers-reduced-motion: no-preference)" },
       (c) => {
         const { wide, motion } = c.conditions ?? {}
         if (motion) titleCardMotion(card)

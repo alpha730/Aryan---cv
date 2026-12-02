@@ -185,14 +185,15 @@ class Scene {
     this.paintedEgg = this.egg
     if (g > 0) {
       const to = Math.min(vw / 470, vh / 400, this.nearScale)
+      const ridgeInView = vh < 480 ? 0.54 : 0.48
       cx = lerp(cx, 2046, g)
-      cy = lerp(cy, 1212 - (vh * 0.06) / to, g)
+      cy = lerp(cy, 1210 + ((0.5 - ridgeInView) * vh) / to, g)
       s = Math.exp(lerp(Math.log(s), Math.log(to), g)) * (1 - 0.5 * Math.sin(Math.PI * this.egg))
       dim = lerp(dim, 1, g)
       fogB *= 1 - g
       fogL *= 1 - g
     }
-    this.put("dusk", m.dusk, "opacity", (g * 0.66).toFixed(3))
+    this.put("dusk", m.dusk, "opacity", (g * 0.88).toFixed(3))
 
     // the two painted sheets slide and scale; the near one takes over as the view draws close
     const x = vw / 2 - (cx - REGION.x) * s

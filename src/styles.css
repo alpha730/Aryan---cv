@@ -192,11 +192,11 @@ a {
 }
 
 .map {
-  --land: color-mix(in srgb, var(--bg) 42%, #cdb766);
+  --land: #d5c49a;
   --ink: #3a2913;
   --red: #9a2a18;
-  /* water is drawn in a grey-green ink, as on an old chart */
-  --blue: #4c5c50;
+  --blue: #324e48;
+  --sea: #9aa8a0;
   --inv: 2;
   --pen: 1;
   --fine: 1;
@@ -240,97 +240,61 @@ a {
   vector-effect: non-scaling-stroke;
 }
 
-/* the Sea: lines of water following the shore */
-/* the Sea is painted, not left as bare paper: deep water, then two paler bands of shallows */
-.sea {
-  fill: color-mix(in srgb, var(--bg) 46%, #d3a877);
-}
-
-.shallows {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.map .shallows path {
-  vector-effect: none;
-}
-
-.shallows.s2 {
-  stroke: color-mix(in srgb, var(--bg) 50%, #dcbb88);
-  stroke-width: 62;
-}
-
-.shallows.s1 {
-  stroke: color-mix(in srgb, var(--bg) 56%, #e8d6a2);
-  stroke-width: 26;
-}
-
-/* a darker edge just inside the shore, as if the wash had pooled there */
-.coast-shade {
-  fill: none;
-  stroke: color-mix(in srgb, var(--land) 58%, #6a4b1a);
-  stroke-width: 22;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.55;
-}
-
-.map .coast-shade path {
-  vector-effect: none;
-}
-
-.lining {
-  fill: none;
-  stroke: var(--blue);
-  stroke-width: 1;
-  stroke-linejoin: round;
-  opacity: 0.6;
-}
-
-.lining.l2 {
-  opacity: 0.45;
-}
-
-.lining.l3 {
-  opacity: 0.3;
-}
-
-.waves {
-  fill: none;
-  stroke: var(--blue);
-  stroke-width: 0.9;
-  stroke-linecap: round;
-  opacity: calc(var(--fine) * 0.42 + 0.1);
-}
-
 .land {
   fill: var(--land);
 }
 
+.sea {
+  fill: var(--sea);
+}
+
+.rhumb-lines {
+  fill: none;
+  stroke: #3c554e;
+  stroke-width: 0.65;
+  opacity: 0.25;
+}
+
 .shore {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: calc(2.2px * var(--pen));
+  stroke: #514934;
+  stroke-width: calc(1px * var(--pen));
   stroke-linejoin: round;
   stroke-linecap: round;
+  opacity: 0.64;
+}
+
+.rivers {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  --channel-width: 2.5px;
+}
+
+.rivers .wide {
+  --channel-width: 5px;
+}
+
+.map .river,
+.map .river-bank {
+  vector-effect: none;
+}
+
+.river-bank {
+  stroke: #4c6254;
+  stroke-width: calc(var(--channel-width) + 1.4px);
+  opacity: 0.73;
 }
 
 .river {
-  fill: none;
-  stroke: var(--blue);
-  stroke-width: calc(1.9px * var(--pen));
-  stroke-linecap: round;
-}
-
-.river.wide {
-  stroke-width: calc(3px * var(--pen));
+  stroke: #8ea99a;
+  stroke-width: var(--channel-width);
 }
 
 .lake {
-  fill: color-mix(in srgb, var(--bg) 40%, #9aa88c);
-  stroke: var(--blue);
-  stroke-width: calc(1.5px * var(--pen));
+  fill: #8ea99a;
+  stroke: #516956;
+  stroke-width: calc(0.9px * var(--pen));
 }
 
 .way {
@@ -373,85 +337,6 @@ a {
 
 .map .fine {
   opacity: var(--fine);
-}
-
-/* mountains in two tones: a sunlit western face, a shadowed eastern one, snow on the highest */
-.peaks g {
-  --mt: #d6c47e;
-  --mt-s: #6f5a2c;
-}
-
-.peaks .white {
-  --mt: #ddcf94;
-  --mt-s: #7a683a;
-}
-
-.peaks .blue {
-  --mt: #cfc083;
-  --mt-s: #66603a;
-}
-
-.peaks .grey {
-  --mt: #d2c186;
-  --mt-s: #6d5c34;
-}
-
-.peaks .mordor {
-  --mt: #9c8452;
-  --mt-s: #33240f;
-}
-
-.peaks .lonely {
-  --mt: #d9c684;
-  --mt-s: #6f5527;
-}
-
-.pk-l {
-  fill: var(--mt);
-}
-
-.pk-s {
-  fill: var(--mt-s);
-}
-
-.pk-w {
-  fill: #efe4bb;
-}
-
-.pk-o {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: calc(1.5px * var(--pen));
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.map .hills {
-  fill: #b7ad62;
-}
-
-/* woods, each in its own green */
-.map .wood .i {
-  fill: #8a9150;
-}
-
-.map .wood.mirkwood .i {
-  fill: #535e2c;
-}
-
-.map .wood.fangorn .i {
-  fill: #69763a;
-}
-
-.map .wood.lorien .i {
-  fill: #c6a23a;
-  stroke: #5c4410;
-}
-
-.map .wood.trollshaws .i,
-.map .wood.ithilien .i,
-.map .wood.forlindon .i {
-  fill: #5b6838;
 }
 
 /* the places are drawn with a firmer pen, and coloured */
@@ -597,25 +482,27 @@ a {
 .lab {
   font-family: var(--serif);
   fill: var(--ink);
-  stroke: var(--land);
-  stroke-width: calc(var(--inv) * 3.4px);
+  stroke: #dfd0a8;
+  stroke-width: calc(var(--inv) * 2px);
+  stroke-opacity: 0.82;
   stroke-linejoin: round;
   paint-order: stroke;
 }
 
 .lab.blue {
-  fill: var(--blue);
+  fill: #274840;
+  stroke: #c0cbb5;
 }
 
 .lab-big {
   font-family: var(--display);
   font-size: calc(var(--big) * 0.94);
-  letter-spacing: 0.3em;
-  fill: #9a2a18;
+  letter-spacing: 0.24em;
+  fill: #773a27;
 }
 
 .lab-mid {
-  fill: #8a2c18;
+  fill: #5c412a;
   font-style: italic;
   font-size: clamp(calc(var(--inv) * 10.5px), 19px, calc(var(--inv) * 15px));
   letter-spacing: 0.06em;
@@ -641,6 +528,7 @@ a {
 }
 
 .compass-n {
+  stroke: #c0cbb5;
   font-family: var(--head);
   font-size: 17px;
 }
@@ -650,9 +538,9 @@ a {
   fill: none;
   stroke: var(--red);
   stroke-width: 1.15;
-  stroke-dasharray: 0.1 4.6;
+  stroke-dasharray: 1.5 3.6;
   stroke-linecap: round;
-  opacity: 0.55;
+  opacity: 0.78;
 }
 
 .map .route-done {
@@ -672,7 +560,7 @@ a {
 }
 
 .mark-ring {
-  fill: var(--land);
+  fill: #eee0bc;
   stroke: var(--red);
   stroke-width: 1.6;
   transition: fill 0.25s;
@@ -2444,139 +2332,248 @@ html.is-egg .mark-link {
   pointer-events: none;
 }
 
-/* the beacons of Gondor */
+/* The White Mountains at night. Keep the ridge visible under the firelight. */
+html.is-beacons {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .dusk {
   position: absolute;
   inset: 0;
   opacity: 0;
-  background: radial-gradient(120% 90% at 50% 60%, #6b5a86, #2c2748);
+  background: radial-gradient(ellipse at 50% 49%, #5c637b, #293047 59%, #111722 100%);
   mix-blend-mode: multiply;
   pointer-events: none;
 }
 
-.fire {
-  opacity: 0;
-  transition: opacity 0.5s;
+.is-beacons :is(.route-done, .route-head, .mark-link, .route-plan) {
+  opacity: 0 !important;
 }
 
-.fire.on {
+.fire {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.is-beacons .fire {
+  opacity: 0.55;
+}
+
+.is-beacons .fire.on {
+  opacity: 1;
+}
+
+.fire-light,
+.fire-flame,
+.fire-name {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.fire.on .fire-light,
+.fire.on .fire-flame,
+.fire.on .fire-name {
   opacity: 1;
 }
 
 .fire-pyre {
-  fill: #2a2119;
+  fill: #251f20;
+  stroke: #141319;
+  stroke-width: 0.8;
 }
 
-.fire-flame {
-  fill: #ff7a1f;
-  stroke: #ffd98a;
-  stroke-width: 1.2;
+.fire-logs {
+  fill: none;
+  stroke: #554237;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.fire.on .fire-logs {
+  stroke: #bd6741;
+}
+
+.fire-flame,
+.fire-embers {
   transform-box: fill-box;
   transform-origin: 50% 100%;
 }
 
-.fire-core {
-  fill: #ffe9a6;
+.fire-embers {
+  opacity: 0;
 }
 
 .fire.on .fire-flame {
-  animation: flicker 0.45s ease-in-out infinite alternate;
+  animation: beacon-flicker 1.12s var(--fire-phase) ease-in-out infinite;
 }
 
-.fire.on .fire-glow {
-  animation: glow 1.8s ease-in-out infinite;
+.fire.on .fire-halo {
+  animation: beacon-glow 2.35s var(--fire-phase) ease-in-out infinite;
+}
+
+.fire.on .fire-embers {
+  animation: beacon-embers 1.75s var(--fire-phase) ease-out infinite;
 }
 
 .fire-name {
   font-family: var(--serif);
   font-style: italic;
   font-size: 12.5px;
-  fill: #f6e7c4;
+  fill: #fff1d0;
+  stroke: #232027;
+  stroke-width: 2px;
+  stroke-opacity: 0.7;
+  paint-order: stroke;
 }
 
-/* on a phone the fires stand too close together for their names */
-@media (max-width: 639px) {
+@media (max-width: 639px), (max-height: 540px) {
   .fire-name {
     display: none;
   }
 }
 
-@keyframes flicker {
-  from {
-    transform: scale(0.9, 0.86) skewX(-5deg);
-  }
-  to {
-    transform: scale(1.08, 1.16) skewX(5deg);
-  }
+@keyframes beacon-flicker {
+  0%, 100% { transform: scale(0.94, 1.03) skewX(-4deg); }
+  26% { transform: scale(1.06, 0.89) skewX(4deg); }
+  51% { transform: scale(0.91, 1.14) skewX(-2deg); }
+  76% { transform: scale(1.08, 0.98) skewX(7deg); }
+}
+
+@keyframes beacon-glow {
+  0%, 100% { opacity: 0.63; }
+  42% { opacity: 1; }
+  68% { opacity: 0.76; }
+}
+
+@keyframes beacon-embers {
+  0% { opacity: 0; transform: translate(0, 0); }
+  17% { opacity: 1; }
+  88%, 100% { opacity: 0; transform: translate(6px, -30px); }
 }
 
 .beacons {
+  --beacon-gold: #f1c981;
+  --beacon-ink: #f7ead0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: clamp(74px, 12vh, 120px) var(--gutter) clamp(34px, 8vh, 80px);
+  padding: clamp(60px, 10vh, 96px) var(--gutter) clamp(14px, 4vh, 44px);
+  gap: 12px;
+  background: linear-gradient(#111524b3, transparent 39%, transparent 60%, #111524db);
+  color: var(--beacon-ink);
   text-align: center;
-  color: #f6e7c4;
-  pointer-events: none;
-  animation: egg-in 1.2s 0.6s both;
+  animation: egg-in 0.55s both;
 }
 
-.beacons > * {
-  pointer-events: auto;
+.beacons .egg-close {
+  top: max(14px, env(safe-area-inset-top));
+  background: #151722cc;
+  color: var(--beacon-ink);
+}
+
+.beacons .egg-close:hover {
+  background: var(--beacon-ink);
+  color: #1c1626;
+}
+
+.beacons :focus-visible {
+  outline-color: var(--beacon-gold);
 }
 
 @keyframes egg-in {
-  from {
-    opacity: 0;
-  }
+  from { opacity: 0; }
+}
+
+.beacons-region,
+.beacons-count {
+  font-family: var(--head);
+  font-size: clamp(11px, 1.4vw, 13px);
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: var(--beacon-gold);
+}
+
+.beacons h2 {
+  margin-top: 4px;
+  font-family: var(--display);
+  font-size: clamp(25px, min(5.8vw, 8vh), 67px);
+  font-weight: 400;
+  line-height: 1.04;
+  text-shadow: 0 2px 20px #101320;
+}
+
+.beacons-progress {
+  position: relative;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  width: clamp(132px, 26vw, 235px);
+  margin: clamp(11px, 2vh, 19px) auto 7px;
+}
+
+.beacons-progress::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: #e2bc7e69;
+}
+
+.beacons-progress span {
+  position: relative;
+  width: 7px;
+  aspect-ratio: 1;
+  border: 1px solid #d9b37b;
+  background: #252432;
+  transform: rotate(45deg);
+  transition: background 0.35s, box-shadow 0.35s;
+}
+
+.beacons-progress .is-lit {
+  background: var(--beacon-gold);
+  box-shadow: 0 0 13px #ffaa61b8;
 }
 
 .beacons-count {
-  font-family: var(--head);
-  font-size: 12px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: #e9c98a;
-}
-
-.beacons-call {
-  margin-top: 10px;
-  font-family: var(--display);
-  font-size: clamp(30px, 6vw, 76px);
-  line-height: 1.05;
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 1.1s 0.5s, transform 1.1s 0.5s;
+  color: var(--beacon-ink);
+  letter-spacing: 0.12em;
+  text-shadow: 0 1px 7px #141521;
 }
 
 .beacons-foot {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.9s 1.3s, transform 0.9s 1.3s;
+  animation: egg-in 0.5s both;
 }
 
-.beacons-call.is-on,
-.beacons-foot.is-on {
-  opacity: 1;
-  transform: none;
-}
-
-.beacons-foot:not(.is-on) {
-  pointer-events: none;
+.beacons-call {
+  margin-bottom: clamp(5px, 1.4vh, 12px);
+  font-family: var(--serif);
+  font-size: clamp(20px, min(4vw, 6vh), 42px);
+  font-style: italic;
+  line-height: 1.1;
 }
 
 .btn.beacons-answer {
-  background: #e3a13a;
-  color: #2a1a08;
+  background: var(--beacon-gold);
+  color: #261a11;
+  box-shadow: 0 0 24px #dd8b3440;
 }
 
 .beacons-fine {
-  margin-top: 12px;
+  margin-top: 5px;
   font-family: var(--serif);
   font-style: italic;
-  font-size: 17px;
-  color: #d9c9a6;
+  font-size: clamp(13px, 2.4vw, 17px);
+  color: #f0dbb9;
+}
+
+@media (max-height: 480px) {
+  .beacons-answer.btn {
+    min-height: 37px;
+    padding-block: 5px;
+  }
 }
 
 /* the Doors of Durin */
@@ -3267,6 +3264,15 @@ html.is-egg .mark-link {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html.is-beacons :is(main, .footer, .hud-top, .hud-realm, .hud-road),
+  .fire,
+  .fire-light,
+  .fire-flame,
+  .fire-name,
+  .beacons-progress span {
+    transition: none;
+  }
+
   .hero-hint::before,
   .orb-swirl,
   .mirror-water i,
@@ -3276,8 +3282,10 @@ html.is-egg .mark-link {
   .map-scan,
   .status i,
   .fire.on .fire-flame,
-  .fire.on .fire-glow,
+  .fire.on .fire-halo,
+  .fire.on .fire-embers,
   .beacons,
+  .beacons-foot,
   .gate {
     animation: none;
   }

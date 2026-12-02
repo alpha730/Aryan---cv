@@ -2,19 +2,28 @@ import { memo, useLayoutEffect, useRef } from "react"
 import { scene } from "../motion/scene"
 import { BEACONS } from "../motion/eggs"
 import { STOPS } from "../motion/world"
-import { COAST, MAP, REGION, ROUTE, SEA, SHORELINE } from "./geo"
+import { COAST, COMPASS, MAP, REGION, ROUTE, SEA, SHORELINE } from "./geo"
 import Landmarks, { starPath } from "./landmarks"
-import { Banner, Storybook, WashDefs, Washes } from "./extras"
+import { Banner, Storybook } from "./extras"
+
+const TERRAIN_URL = `${import.meta.env.BASE_URL}map/terrain.webp`
+const RHUMB_LINES = Array.from({ length: 8 }, (_, index) => {
+  const angle = (index * Math.PI) / 8
+  const dx = Math.round(Math.cos(angle) * 2200)
+  const dy = Math.round(Math.sin(angle) * 2200)
+  const [x, y] = COMPASS
+  return `M${x - dx} ${y - dy}L${x + dx} ${y + dy}`
+}).join("")
 
 /** the chapter each stop on the road opens */
 const CHAPTERS = [
   { id: "education", num: "I", name: "Hobbiton", chapter: "Education", label: [1290, 503] },
-  { id: "research", num: "II", name: "Rivendell", chapter: "Research", label: [1740, 436] },
+  { id: "research", num: "II", name: "Rivendell", chapter: "Research", label: [1740, 423] },
   { id: "projects", num: "III", name: "Eregion", chapter: "Projects", label: [1700, 660] },
-  { id: "skills", num: "IV", name: "Moria", chapter: "Skills", label: [1972, 752] },
+  { id: "skills", num: "IV", name: "Moria", chapter: "Skills", label: [2022, 744] },
   { id: "experience", num: "V", name: "Edoras", chapter: "Experience", label: [1896, 1180] },
-  { id: "certifications", num: "VI", name: "Minas Tirith", chapter: "Certifications", label: [2190, 1062] },
-  { id: "contact", num: "", name: "Grey Havens", chapter: "Contact", label: [1000, 500] },
+  { id: "certifications", num: "VI", name: "Minas Tirith", chapter: "Certifications", label: [2190, 1049] },
+  { id: "contact", num: "", name: "Grey Havens", chapter: "Contact", label: [1000, 493] },
 ]
 
 const BIG: [string, number, number, number?][] = [
@@ -73,73 +82,37 @@ const MapArt = memo(function MapArt({ layer }: { layer: "far" | "near" }) {
       <defs>
         <path id={"lp-misty-" + layer} d="M1968 236C1982 360 1998 480 2002 600" />
         <path id={"lp-anduin-" + layer} d="M2090 560C2106 640 2124 720 2136 800" />
-        <WashDefs layer={layer} />
+        <clipPath id={"sea-" + layer}>
+          <path d={SEA} />
+        </clipPath>
       </defs>
 
-      {/* the land, washed with the colour of each realm and shaded along its shore */}
+      {/* Flat fills keep the geography legible while the relief loads. */}
       <path className="land" d={COAST} />
-      <Washes layer={layer} />
-      <g className="coast-shade">
-        {SHORELINE.map((l, i) => (
-          <path key={i} d={l} />
-        ))}
-      </g>
-
-      {/* the Sea, laid over the edge of the washes: deep water, two bands of shallows, water-lines, waves */}
       <path className="sea" d={SEA} />
-      {MAP.shallows.map((band, i) => (
-        <g key={i} className={"shallows s" + (2 - i)}>
-          {band.map((l, j) => (
-            <path key={j} d={l} />
-          ))}
-        </g>
-      ))}
-      {MAP.lining.map((line, i) => (
-        <g key={i} className={"lining l" + (i + 1)}>
-          {line.map((l, j) => (
-            <path key={j} d={l} />
-          ))}
-        </g>
-      ))}
-      <g className="waves">
-        {MAP.waves.map((w, i) => (
-          <path key={i} d={w} />
-        ))}
-      </g>
+      <image href={TERRAIN_URL} x={REGION.x} y={REGION.y} width={REGION.w} height={REGION.h} />
+      <path className="rhumb-lines" d={RHUMB_LINES} clipPath={`url(#sea-${layer})`} />
       <g className="shore">
         {SHORELINE.map((l, i) => (
           <path key={i} d={l} />
         ))}
       </g>
 
+      <g className="rivers">
+        {MAP.rivers.map((r) => (
+          <g key={r.name} className={r.wide ? "wide" : undefined}>
+            <path className="river-bank" d={r.d} />
+            <path className="river" d={r.d} />
+          </g>
+        ))}
+      </g>
       {MAP.lakes.map((l, i) => (
         <path key={i} className="lake" d={l} />
-      ))}
-      {MAP.rivers.map((r) => (
-        <path key={r.name} className={r.wide ? "river wide" : "river"} d={r.d} />
       ))}
       {MAP.ways.map((w, i) => (
         <path key={i} className="way" d={w} />
       ))}
       <path className="i n f" d={MAP.marsh} />
-      <path className="i hills" d={MAP.hills} />
-      {MAP.woods.map((w) => (
-        <g key={w.name} className={"wood " + w.name}>
-          {w.rows.map((row, i) => (
-            <path key={i} className="i f" d={row} />
-          ))}
-        </g>
-      ))}
-      <g className="peaks">
-        {MAP.peaks.map((p, i) => (
-          <g key={i} className={p.kind}>
-            <path className="pk-l" d={p.lit} />
-            <path className="pk-s" d={p.shade} />
-            {p.snow ? <path className="pk-w" d={p.snow} /> : null}
-            <path className="pk-o" d={p.lit} />
-          </g>
-        ))}
-      </g>
 
       <g className="places">
         <Storybook />
@@ -234,10 +207,15 @@ function MapStage() {
         <svg className="map map-road" viewBox="700 0 2200 1500" preserveAspectRatio="xMidYMid slice" focusable="false">
           <defs>
             <radialGradient id="fire-glow">
-              <stop offset="0" stopColor="#ffb648" stopOpacity="0.85" />
-              <stop offset="0.4" stopColor="#ff8a2a" stopOpacity="0.35" />
-              <stop offset="1" stopColor="#ff8a2a" stopOpacity="0" />
+              <stop offset="0" stopColor="#ffdf9b" stopOpacity="0.76" />
+              <stop offset="0.31" stopColor="#f7a14a" stopOpacity="0.38" />
+              <stop offset="1" stopColor="#ce5e26" stopOpacity="0" />
             </radialGradient>
+            <linearGradient id="fire-heat" x1="0" x2="0" y1="1" y2="0">
+              <stop offset="0" stopColor="#ffdb86" />
+              <stop offset="0.52" stopColor="#ff9b38" />
+              <stop offset="1" stopColor="#d95128" />
+            </linearGradient>
           </defs>
           <path className="route-done" d={ROUTE.d} />
           {CHAPTERS.map((c, i) => (
@@ -257,12 +235,23 @@ function MapStage() {
           ))}
           {/* the beacon-fires of Gondor, unlit until they are called for */}
           {BEACONS.map((b, i) => (
-            <g key={b.name} className="fire" data-x={b.x} data-y={b.y}>
-              <circle className="fire-glow" r="52" cy="-8" fill="url(#fire-glow)" />
-              <path className="fire-pyre" d="M-10 7L-4 -1H4L10 7Z" />
-              <path className="fire-flame" d="M-7 0C-10 -11 -2 -13 0 -25C2 -13 10 -11 7 0Z" />
-              <path className="fire-core" d="M-3 0C-4 -6 0 -7 0 -14C1 -7 4 -6 3 0Z" />
-              <text className="fire-name" y={i % 2 ? -52 : -36} textAnchor="middle">
+            <g key={b.name} className="fire" data-x={b.x} data-y={b.y} style={{ "--fire-phase": `${i * -0.19}s` } as React.CSSProperties}>
+              <g className="fire-light" fill="url(#fire-glow)">
+                <ellipse cx="0" cy="4" rx="65" ry="27" />
+                <circle className="fire-halo" r="39" cy="-10" />
+              </g>
+              <path className="fire-pyre" d="M-12 7l3-4 4-3h10l4 3 3 4-4 2H-8Z" />
+              <path className="fire-logs" d="M-7 5 5 2M-5 1 7 5" />
+              <g className="fire-flame">
+                <path fill="url(#fire-heat)" d="M-7 2C-14-6-3-14-4-21c5 3 4 7 5 10 4-5 5-10 3-16 10 10 2 16 7 19C12-3 10 1 5 3Z" />
+                <path fill="#fff2c4" d="M-3 1C-7-5 1-7 1-15 7-9 3-5 6-3c1 5-5 7-9 4Z" />
+              </g>
+              <g className="fire-embers" fill="#ffd390">
+                <circle cx="-5" cy="-12" r="1.2" />
+                <circle cx="3" cy="-15" r="1" />
+                <circle cx="-1" cy="-19" r="0.8" />
+              </g>
+              <text className="fire-name" y={i % 2 ? -66 : -37} textAnchor="middle">
                 {b.name}
               </text>
             </g>

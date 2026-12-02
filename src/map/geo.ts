@@ -6,7 +6,7 @@
  * Map units are arbitrary: the Shire is near (1290, 560), Mordor near
  * (2500, 1250), and one unit is roughly a mile and a bit.
  */
-import { ROAD, STOPS, type Pt } from "../motion/world"
+import { ROAD, type Pt } from "../motion/world"
 
 /** a small seeded generator, so the map is drawn the same way every time */
 export function rng(seed: number) {
@@ -18,9 +18,6 @@ export function rng(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
-
-/** phones get a lighter drawing: fewer trees, plainer peaks */
-const lite = typeof matchMedia === "function" && matchMedia("(max-width: 639px)").matches
 
 const n = (v: number) => String(Math.round(v * 10) / 10)
 
@@ -52,9 +49,7 @@ export function smooth(pts: Pt[], step = 10): { pts: Pt[]; at: number[] } {
 }
 
 /**
- * A long line cut into short strokes. The map is painted in tiles, and a tile
- * has to consider the whole of every path that might cross it, so no stroke
- * should span the map.
+ * A long line cut into short strokes for the untravelled route.
  */
 export function pieces(pts: Pt[], size = 36): string[] {
   const out: string[] = []
@@ -67,20 +62,11 @@ function rough(pts: Pt[], r: () => number, amp: number): Pt[] {
   return pts.map((p, i) => (i === 0 || i === pts.length - 1 ? p : [p[0] + (r() - 0.5) * 2 * amp, p[1] + (r() - 0.5) * 2 * amp]))
 }
 
-function inside(poly: Pt[], x: number, y: number) {
-  let hit = false
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i]
-    const [xj, yj] = poly[j]
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit
-  }
-  return hit
-}
-
 const pen = (pts: Pt[], seed: number, step = 8, amp = 1.2) => d(rough(smooth(pts, step).pts, rng(seed), amp))
 
 /** the part of the world that is drawn at all */
 export const REGION = { x: -300, y: -560, w: 4100, h: 2900 }
+export const COMPASS: Pt = [1085, 1265]
 
 /* ------------------------------------------------------------------ coast */
 
@@ -101,61 +87,8 @@ const land: Pt[] = [...shore, [4600, 2700], [4600, -900]]
 /** the land, as one shape to fill, and its shore as strokes */
 export const COAST = d(land, true)
 export const SHORELINE = pieces(shore)
-/** the Sea, as its own shape: it is painted over the land's washes, so they need no clipping */
+/** The sea shape doubles as a clip for the chart lines. */
 export const SEA = d([...shore, [-1400, 2700], [-1400, -900]], true)
-export const onLand = (x: number, y: number) => inside(land, x, y)
-
-/**
- * The water-lines a mapmaker draws along a shore: the coast repeated a little
- * way out to sea. Points that would land too near another stretch of coast
- * (inside a bay narrower than the line is far) are left out.
- */
-function lining(dist: number, seed: number): string[] {
-  const r = rng(seed)
-  const out: string[] = []
-  let run: Pt[] = []
-  const flush = () => {
-    if (run.length > 1) out.push(...pieces(run))
-    run = []
-  }
-  for (let i = 2; i < shore.length - 2; i++) {
-    const dx = shore[i + 2][0] - shore[i - 2][0]
-    const dy = shore[i + 2][1] - shore[i - 2][1]
-    const len = Math.hypot(dx, dy) || 1
-    // the shore runs north to south with the land on the east, so the sea is on its right hand
-    const x = shore[i][0] - (dy / len) * dist + (r() - 0.5) * 1.2
-    const y = shore[i][1] + (dx / len) * dist + (r() - 0.5) * 1.2
-    let near = false
-    for (let j = 0; j < shore.length && !near; j += 2) near = Math.hypot(shore[j][0] - x, shore[j][1] - y) < dist - 2.4
-    if (near) continue
-    const last = run[run.length - 1]
-    if (last && Math.hypot(x - last[0], y - last[1]) > dist * 2.5 + 20) flush()
-    run.push([x, y])
-  }
-  flush()
-  return out
-}
-
-/** little waves, scattered over open water */
-function waves(): string[] {
-  const r = rng(5)
-  const patches = new Map<string, string>()
-  for (let y = -420; y < 2100; y += 64) {
-    for (let x = 380; x < 3100; x += 104) {
-      const px = x + (r() - 0.5) * 70
-      const py = y + (r() - 0.5) * 40
-      if (r() < 0.3) continue
-      let clear = !onLand(px, py)
-      for (let a = 0; clear && a < 8; a++) clear = !onLand(px + Math.cos(a * 0.785) * 44, py + Math.sin(a * 0.785) * 44)
-      if (!clear) continue
-      const w = 5 + r() * 3
-      const key = Math.floor(px / 420) + ":" + Math.floor(py / 420)
-      patches.set(key, (patches.get(key) ?? "") + `M${n(px - w)} ${n(py)}q${n(w / 2)} -3 ${n(w)} 0t${n(w)} 0`)
-    }
-  }
-  return [...patches.values()]
-}
-
 /* ----------------------------------------------------------------- waters */
 
 const RIVERS: { name: string; pts: Pt[]; wide?: boolean }[] = [
@@ -167,7 +100,7 @@ const RIVERS: { name: string; pts: Pt[]; wide?: boolean }[] = [
       [2200, 1050], [2262, 1110], [2284, 1180], [2262, 1262], [2190, 1340], [2110, 1400], [2052, 1446],
     ],
   },
-  { name: "brandywine", pts: [[1322, 365], [1370, 470], [1398, 560], [1392, 640], [1340, 760], [1240, 880], [1160, 960], [1150, 992]] },
+  { name: "brandywine", pts: [[1319, 350], [1370, 470], [1398, 560], [1392, 640], [1340, 760], [1240, 880], [1160, 960], [1150, 992]] },
   { name: "greyflood", pts: [[1650, 330], [1632, 450], [1640, 555], [1620, 650], [1580, 760], [1500, 880], [1400, 990], [1300, 1058]] },
   { name: "bruinen", pts: [[1790, 520], [1752, 540], [1700, 556], [1660, 640], [1612, 700], [1600, 708]] },
   { name: "glanduin", pts: [[1810, 890], [1700, 850], [1600, 830], [1536, 826]] },
@@ -200,102 +133,25 @@ function blob(cx: number, cy: number, rx: number, ry: number, seed: number) {
 
 interface Range {
   spine: Pt[]
-  /** where the lesser peaks stand, either side of the spine */
-  flank: Pt
-  gap: number
-  /** width of the great peaks, smallest to largest */
-  w: Pt
-  /** which stone they are painted in */
-  kind: string
-  snow?: boolean
+  width: number
+  height: number
 }
 
 const RANGES: Range[] = [
-  // the Misty Mountains
-  { spine: [[1760, 110], [1805, 300], [1835, 480], [1860, 640], [1900, 800], [1890, 900], [1840, 1000]], flank: [24, 6], gap: 18, w: [34, 50], kind: "misty" },
-  // Angmar
-  { spine: [[1740, 100], [1640, 90], [1560, 130]], flank: [8, 14], gap: 24, w: [30, 42], kind: "grey" },
-  // the Grey Mountains
-  { spine: [[1810, 70], [2000, 50], [2200, 70], [2400, 60]], flank: [10, 15], gap: 23, w: [30, 44], kind: "grey" },
-  // the White Mountains
-  { spine: [[1420, 1228], [1540, 1215], [1700, 1236], [1850, 1216], [2000, 1212], [2140, 1200]], flank: [10, 17], gap: 19, w: [32, 48], kind: "white" },
-  // the Blue Mountains, north and south of the Gulf
-  { spine: [[1040, 120], [1020, 300], [1030, 436]], flank: [18, 6], gap: 21, w: [28, 40], kind: "blue" },
-  { spine: [[985, 696], [1010, 800], [1060, 900]], flank: [18, 6], gap: 21, w: [28, 40], kind: "blue" },
-  // the fences of Mordor: Ered Lithui and Ephel Dúath
-  { spine: [[2330, 1075], [2460, 1050], [2600, 1060], [2740, 1080]], flank: [8, 14], gap: 20, w: [32, 46], kind: "mordor" },
-  { spine: [[2338, 1110], [2345, 1200], [2335, 1330], [2380, 1420], [2520, 1450], [2680, 1440]], flank: [16, 8], gap: 20, w: [32, 46], kind: "mordor" },
-  // the Iron Hills
-  { spine: [[2640, 240], [2740, 250]], flank: [6, 10], gap: 22, w: [24, 32], kind: "grey" },
+  // Misty Mountains, Angmar and the Grey Mountains
+  { spine: [[1760, 110], [1805, 300], [1835, 480], [1860, 640], [1900, 800], [1890, 900], [1840, 1000]], width: 58, height: 93 },
+  { spine: [[1740, 100], [1640, 90], [1560, 130]], width: 47, height: 65 },
+  { spine: [[1810, 70], [2000, 50], [2200, 70], [2400, 60]], width: 50, height: 77 },
+  // White Mountains and the two halves of the Blue Mountains
+  { spine: [[1420, 1228], [1540, 1215], [1700, 1236], [1850, 1216], [2000, 1212], [2140, 1200]], width: 57, height: 92 },
+  { spine: [[1040, 120], [1020, 300], [1030, 436]], width: 45, height: 59 },
+  { spine: [[985, 696], [1010, 800], [1060, 900]], width: 49, height: 57 },
+  // The mountains enclosing Mordor, the Iron Hills, and Erebor
+  { spine: [[2330, 1075], [2460, 1050], [2600, 1060], [2740, 1080]], width: 57, height: 74 },
+  { spine: [[2338, 1110], [2345, 1200], [2335, 1330], [2380, 1420], [2520, 1450], [2680, 1440]], width: 50, height: 78 },
+  { spine: [[2640, 240], [2740, 250]], width: 38, height: 44 },
+  { spine: [[2464, 219], [2480, 223], [2495, 231]], width: 43, height: 82 },
 ]
-
-export interface Peak {
-  y: number
-  kind: string
-  /** the whole mountain, in its sunlit colour, with its outline */
-  lit: string
-  /** its eastern face, in shadow */
-  shade: string
-  snow?: string
-}
-
-const quad = (p0: Pt, c: Pt, p1: Pt, t: number): Pt => [
-  (1 - t) * (1 - t) * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0],
-  (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1],
-]
-const at = (p: Pt) => n(p[0]) + " " + n(p[1])
-
-/** One mountain, the way an illustrator draws it: a lit western face, a shadowed eastern one, a broken ridge between. */
-function peak(x: number, y: number, w: number, h: number, r: () => number, kind: string, snow: boolean): Peak {
-  const L: Pt = [x - w / 2, y]
-  const R: Pt = [x + w / 2, y]
-  const A: Pt = [x + (r() - 0.5) * w * 0.14, y - h]
-  const cl: Pt = [x - w * 0.2, y - h * 0.46]
-  const cr: Pt = [x + w * 0.19, y - h * 0.44]
-  const r1: Pt = [A[0] - w * 0.06, y - h * 0.62]
-  const r2: Pt = [A[0] + w * 0.09, y - h * 0.34]
-  const m: Pt = [x + w * 0.05, y]
-  const lit = `M${at(L)}Q${at(cl)} ${at(A)}Q${at(cr)} ${at(R)}`
-  const shade = `M${at(A)}L${at(r1)}L${at(r2)}L${at(m)}L${at(R)}Q${at(cr)} ${at(A)}Z`
-  let cap: string | undefined
-  if (snow) {
-    const pl = quad(L, cl, A, 0.66)
-    const pr = quad(A, cr, R, 0.3)
-    cap = `M${at(A)}L${at(pl)}L${n(A[0] - w * 0.07)} ${n(y - h * 0.74)}L${n(A[0] - w * 0.01)} ${n(y - h * 0.62)}L${n(A[0] + w * 0.06)} ${n(y - h * 0.76)}L${at(pr)}Z`
-  }
-  return { y, kind, lit, shade, snow: cap }
-}
-
-function mountains(): Peak[] {
-  const r = rng(23)
-  const peaks: Peak[] = []
-  // the places on the road keep a clearing around them
-  const clear = (x: number, y: number) => STOPS.every((s) => Math.abs(x - s.at[0]) > 70 || y < s.at[1] - 44 || y > s.at[1] + 70)
-  const add = (x: number, y: number, w: number, kind: string, snow: boolean) => {
-    if (clear(x, y)) peaks.push(peak(x, y + w * 0.28, w, w * (0.72 + r() * 0.16), r, kind, snow))
-  }
-  for (const range of RANGES) {
-    const line = smooth(range.spine, 4).pts
-    let run = range.gap
-    let side = 1
-    for (let i = 1; i < line.length; i++) {
-      run += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])
-      if (run < range.gap) continue
-      run = 0
-      side = -side
-      const [x, y] = line[i]
-      const w = range.w[0] + r() * (range.w[1] - range.w[0])
-      // a great peak on the spine, and a lesser one at its shoulder
-      add(x + (r() - 0.5) * 10, y + (r() - 0.5) * 8, w, range.kind, !!range.snow && w > (range.w[0] + range.w[1]) / 2 - 4)
-      add(x + side * range.flank[0] + (r() - 0.5) * 8, y + side * range.flank[1] + 6, w * (0.5 + r() * 0.14), range.kind, false)
-      if (!lite && r() < 0.5) add(x - side * range.flank[0] * 0.9, y - side * range.flank[1] * 0.8 + 4, w * (0.42 + r() * 0.12), range.kind, false)
-    }
-  }
-  // the Lonely Mountain
-  peaks.push(peak(2480, 240, 84, 70, r, "lonely", true))
-  peaks.sort((p, q) => p.y - q.y)
-  return peaks
-}
 
 /** low, rounded country: the downs and the broken hills */
 const HILLS: [number, number, number][] = [
@@ -308,15 +164,6 @@ const HILLS: [number, number, number][] = [
   [1700, 1180, 20], [1560, 1190, 20],
   [2300, 470, 26], [2326, 462, 22], // the Mountains of Mirkwood
 ]
-
-function hills() {
-  let s = ""
-  for (const [x, y, k] of HILLS) {
-    const w = k * 1.25
-    s += `M${n(x - w / 2)} ${n(y)}C${n(x - w * 0.3)} ${n(y - w * 0.55)} ${n(x + w * 0.18)} ${n(y - w * 0.6)} ${n(x + w / 2)} ${n(y)}M${n(x + w * 0.1)} ${n(y - w * 0.26)}l${n(w * 0.14)} ${n(w * 0.14)}M${n(x + w * 0.2)} ${n(y - w * 0.3)}l${n(w * 0.12)} ${n(w * 0.16)}`
-  }
-  return s
-}
 
 /** the Dead Marshes and the Gladden Fields: broken rushes */
 function marsh() {
@@ -343,9 +190,6 @@ function marsh() {
 interface Wood {
   name: string
   poly: Pt[]
-  step: number
-  size: number
-  pine?: boolean
 }
 
 const box = (x0: number, y0: number, x1: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
@@ -354,48 +198,30 @@ const WOODS: Wood[] = [
   {
     name: "mirkwood",
     poly: [[2150, 215], [2260, 190], [2380, 230], [2430, 330], [2400, 430], [2440, 540], [2420, 660], [2350, 760], [2240, 790], [2170, 720], [2140, 600], [2160, 470], [2120, 350]],
-    step: 20,
-    size: 1.9,
   },
-  { name: "fangorn", poly: [[1892, 912], [1960, 900], [1996, 940], [1990, 1000], [1930, 1010], [1886, 970]], step: 13, size: 1.45 },
-  { name: "lorien", poly: [[1990, 800], [2050, 790], [2082, 830], [2060, 872], [2000, 868], [1980, 836]], step: 13, size: 1.45 },
-  { name: "oldforest", poly: [[1414, 584], [1456, 578], [1474, 614], [1462, 650], [1424, 646], [1408, 614]], step: 10, size: 1 },
-  { name: "trollshaws", poly: box(1646, 458, 1680, 528), step: 12, size: 1.05, pine: true },
-  { name: "druadan", poly: box(2084, 1128, 2132, 1158), step: 10, size: 0.95 },
-  { name: "ithilien", poly: [[2296, 1140], [2326, 1140], [2322, 1300], [2286, 1300], [2300, 1220]], step: 12, size: 1, pine: true },
-  { name: "erynvorn", poly: box(1136, 944, 1180, 972), step: 10, size: 0.95 },
-  { name: "chetwood", poly: box(1492, 548, 1534, 574), step: 10, size: 0.95 },
-  { name: "woodyend", poly: box(1318, 630, 1366, 656), step: 10, size: 0.95 },
-  { name: "forlindon", poly: box(960, 330, 1000, 420), step: 13, size: 1, pine: true },
-  { name: "harlindon", poly: box(940, 700, 978, 790), step: 13, size: 1 },
-  { name: "firien", poly: box(2040, 1150, 2076, 1172), step: 10, size: 0.9 },
+  { name: "fangorn", poly: [[1892, 912], [1960, 900], [1996, 940], [1990, 1000], [1930, 1010], [1886, 970]] },
+  { name: "lorien", poly: [[1990, 800], [2050, 790], [2082, 830], [2060, 872], [2000, 868], [1980, 836]] },
+  { name: "oldforest", poly: [[1414, 584], [1456, 578], [1474, 614], [1462, 650], [1424, 646], [1408, 614]] },
+  { name: "trollshaws", poly: box(1646, 458, 1680, 528) },
+  { name: "druadan", poly: box(2084, 1128, 2132, 1158) },
+  { name: "ithilien", poly: [[2296, 1140], [2326, 1140], [2322, 1300], [2286, 1300], [2300, 1220]] },
+  { name: "erynvorn", poly: box(1136, 944, 1180, 972) },
+  { name: "chetwood", poly: box(1492, 548, 1534, 574) },
+  { name: "woodyend", poly: box(1318, 630, 1366, 656) },
+  { name: "forlindon", poly: box(960, 330, 1000, 420) },
+  { name: "harlindon", poly: box(940, 700, 978, 790) },
+  { name: "firien", poly: box(2040, 1150, 2076, 1172) },
 ]
 
-/** one path per row of trees, back row first, so nearer trees stand in front */
-function wood(w: Wood, seed: number): string[] {
-  const r = rng(seed)
-  const step = w.step * (lite ? 1.35 : 1)
-  const k = w.size * (lite ? 1.15 : 1)
-  const xs = w.poly.map((p) => p[0])
-  const ys = w.poly.map((p) => p[1])
-  const rows: string[] = []
-  let odd = false
-  for (let y = Math.min(...ys); y <= Math.max(...ys); y += step * 0.72) {
-    let s = ""
-    odd = !odd
-    for (let x = Math.min(...xs) + (odd ? step / 2 : 0); x <= Math.max(...xs); x += step) {
-      const px = x + (r() - 0.5) * step * 0.5
-      const py = y + (r() - 0.5) * step * 0.3
-      if (!inside(w.poly, px, py)) continue
-      s += w.pine
-        ? // a fir, in two tiers
-          `M${n(px - 4 * k)} ${n(py)}L${n(px)} ${n(py - 6.5 * k)}L${n(px + 4 * k)} ${n(py)}ZM${n(px - 3 * k)} ${n(py - 4.4 * k)}L${n(px)} ${n(py - 12 * k)}L${n(px + 3 * k)} ${n(py - 4.4 * k)}ZM${n(px)} ${n(py)}v${n(3 * k)}`
-        : // a round-headed tree: three lobes of leaf on a short trunk
-          `M${n(px - 4.2 * k)} ${n(py)}a${n(2.9 * k)} ${n(2.9 * k)} 0 0 1 ${n(k)} ${n(-5.2 * k)}a${n(3.8 * k)} ${n(3.8 * k)} 0 0 1 ${n(6.4 * k)} 0a${n(2.9 * k)} ${n(2.9 * k)} 0 0 1 ${n(k)} ${n(5.2 * k)}ZM${n(px)} ${n(py)}v${n(3.4 * k)}`
-    }
-    if (s) rows.push(s)
+/** Source geography for tools/paint/terrain.py, in the same units as the map overlays. */
+export function terrainGeometry() {
+  return {
+    region: REGION,
+    land,
+    ranges: RANGES.map((range) => ({ ...range, spine: smooth(range.spine, 7).pts })),
+    woods: WOODS,
+    hills: HILLS,
   }
-  return rows
 }
 
 /* ------------------------------------------------------------------ roads */
@@ -450,15 +276,8 @@ function road() {
 export const ROUTE = road()
 
 export const MAP = {
-  waves: waves(),
-  lining: [lining(7, 71), lining(16, 72), lining(27, 73)],
-  /** two bands of paler water along the shore: [how far out, how wide] */
-  shallows: [lining(31, 81), lining(13, 82)],
-  rivers: RIVERS.map((r, i) => ({ name: r.name, wide: !!r.wide, d: pen(r.pts, 60 + i, 7, 1.1) })),
+  rivers: RIVERS.map((r) => ({ name: r.name, wide: !!r.wide, d: d(smooth(r.pts, 3).pts) })),
   lakes: [blob(1310, 340, 26, 15, 3), blob(2468, 300, 8, 20, 4), blob(2560, 1350, 50, 22, 6), blob(1836, 866, 15, 6, 8)],
-  peaks: mountains(),
-  hills: hills(),
   marsh: marsh(),
-  woods: WOODS.map((w, i) => ({ name: w.name, rows: wood(w, 90 + i) })),
   ways: WAYS.map((w, i) => pen(w, 130 + i, 8, 1)),
 }

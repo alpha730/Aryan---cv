@@ -15,68 +15,94 @@ function Beacons() {
   const [open, setOpen] = useState(false)
   /** how many fires are burning */
   const [lit, setLit] = useState(0)
+  const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => onEgg((egg) => egg === "beacons" && setOpen(true)), [])
+  useEffect(() => onEgg((egg) => {
+    if (egg !== "beacons") return
+    setLit(0)
+    setOpen(true)
+  }), [])
 
   useEffect(() => {
     if (!open) return
     const root = document.documentElement
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const fires = scene.map?.fires ?? []
-    root.classList.add("is-egg")
+    const returnFocus = document.activeElement
+    root.classList.add("is-egg", "is-beacons")
     scene.lenis?.stop()
-    setLit(0)
-    const timers: number[] = []
-    const travel = gsap.to(scene, { egg: 1, duration: still ? 0 : 2.6, ease: "power2.inOut" })
-    BEACONS.forEach((_, i) => {
-      timers.push(
-        window.setTimeout(
-          () => {
-            fires[i]?.classList.add("on")
-            setLit(i + 1)
-          },
-          still ? 0 : 2900 + i * 850
-        )
-      )
-    })
+    gsap.killTweensOf(scene, "egg")
+    fires.forEach((fire) => fire.classList.remove("on"))
+    const light = (i: number) => {
+      fires[i]?.classList.add("on")
+      setLit(i + 1)
+    }
+    const sequence = gsap.timeline()
+    if (still) {
+      scene.egg = 1
+      BEACONS.forEach((_, i) => light(i))
+    } else {
+      sequence.to(scene, { egg: 1, duration: 1.45, ease: "power2.inOut" })
+      BEACONS.forEach((_, i) => sequence.call(() => light(i), [], 1.55 + i * 0.48))
+    }
     closeRef.current?.focus({ preventScroll: true })
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false)
+        return
+      }
+      if (e.key !== "Tab") return
+      const close = closeRef.current
+      const answer = dialogRef.current?.querySelector<HTMLAnchorElement>(".beacons-answer")
+      if (close && (!answer || document.activeElement === (e.shiftKey ? close : answer))) {
+        e.preventDefault()
+        const next = e.shiftKey && answer ? answer : close
+        next.focus()
+      }
+    }
     window.addEventListener("keydown", onKey)
     return () => {
       window.removeEventListener("keydown", onKey)
-      timers.forEach(clearTimeout)
-      travel.kill()
+      sequence.kill()
       gsap.to(scene, {
         egg: 0,
-        duration: still ? 0 : 1.6,
+        duration: still ? 0 : 0.95,
         ease: "power2.inOut",
         onComplete: () => fires.forEach((f) => f.classList.remove("on")),
       })
-      root.classList.remove("is-egg")
+      root.classList.remove("is-egg", "is-beacons")
       scene.lenis?.start()
+      if (returnFocus instanceof HTMLElement) returnFocus.focus({ preventScroll: true })
     }
   }, [open])
 
   if (!open) return null
   const done = lit >= BEACONS.length
   return (
-    <div className="egg beacons" role="dialog" aria-modal="true" aria-label="The beacons of Gondor">
-      <div className="beacons-top">
-        <p className="beacons-count" aria-live="polite">
-          {lit === 0 ? "Night falls on the White Mountains" : done ? "The beacons are lit" : `${BEACONS[lit - 1].name} is lit`}
-        </p>
-        <p className={done ? "beacons-call is-on" : "beacons-call"}>Gondor calls for aid.</p>
-      </div>
-      <div className={done ? "beacons-foot is-on" : "beacons-foot"}>
-        <a className="btn beacons-answer" href={profile.links.gmail} target="_blank" rel="noopener noreferrer" tabIndex={done ? 0 : -1}>
-          And Rohan will answer <Arrow />
-        </a>
-        <p className="beacons-fine">It opens a letter to {profile.name}.</p>
-      </div>
+    <div ref={dialogRef} className="egg beacons" role="dialog" aria-modal="true" aria-labelledby="beacons-title">
       <button ref={closeRef} type="button" className="egg-close" onClick={() => setOpen(false)}>
         Back to the page
       </button>
+      <div className="beacons-top">
+        <p className="beacons-region">The White Mountains</p>
+        <h2 id="beacons-title">The Beacons of Gondor</h2>
+        <div className="beacons-progress" aria-hidden="true">
+          {BEACONS.map((beacon, i) => <span key={beacon.name} className={i < lit ? "is-lit" : undefined} />)}
+        </div>
+        <p className="beacons-count" role="status">
+          {lit === 0 ? "Waiting for the first flame" : done ? "All seven beacons are lit" : `${BEACONS[lit - 1].name} is lit · ${lit} of ${BEACONS.length}`}
+        </p>
+      </div>
+      {done ? (
+        <div className="beacons-foot">
+          <p className="beacons-call">Gondor calls for aid.</p>
+          <a className="btn beacons-answer" href={profile.links.gmail} target="_blank" rel="noopener noreferrer">
+            And Rohan will answer <Arrow />
+          </a>
+          <p className="beacons-fine">It opens a letter to {profile.name}.</p>
+        </div>
+      ) : null}
     </div>
   )
 }

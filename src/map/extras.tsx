@@ -1,63 +1,5 @@
-/**
- * What turns a chart into a storybook map: washes of colour over each realm,
- * ribbons naming the stops of the road, a title scroll, and the creatures a
- * mapmaker draws where the facts run out.
- */
+/** The mapmaker's lettering and marginal illustrations. */
 import { profile } from "../data/profile"
-
-/** [colour, centre x, centre y, radius x, radius y]: each fades to nothing at its edge */
-const WASHES: [string, number, number, number, number][] = [
-  ["snow", 1500, -120, 900, 300], // Forodwaith
-  ["green", 1290, 590, 210, 150], // the Shire
-  ["green", 1000, 380, 150, 260], // Lindon
-  ["green", 980, 790, 150, 220],
-  ["meadow", 1520, 700, 430, 330], // Eriador
-  ["meadow", 1560, 1000, 300, 170], // Enedwaith
-  ["green", 2060, 690, 170, 300], // the vales of Anduin
-  ["forest", 2290, 490, 250, 360], // Mirkwood
-  ["gold", 1960, 1070, 260, 150], // Rohan
-  ["pale", 1880, 1320, 420, 150], // Gondor
-  ["plain", 2640, 560, 380, 330], // Rhovanion
-  ["ash", 2545, 1255, 240, 200], // Mordor
-  ["sand", 2360, 1760, 520, 330], // Harad
-  ["sand", 3000, 900, 420, 500], // Rhûn
-]
-
-const COLOURS: Record<string, string> = {
-  snow: "#e9dfb8",
-  green: "#8f9648",
-  meadow: "#b0a650",
-  forest: "#6c763a",
-  gold: "#c9a640",
-  pale: "#b9ad72",
-  plain: "#bfa24e",
-  ash: "#5e4424",
-  sand: "#cf9a50",
-}
-
-export function WashDefs({ layer }: { layer: string }) {
-  return (
-    <>
-      {Object.entries(COLOURS).map(([name, colour]) => (
-        <radialGradient key={name} id={`wash-${name}-${layer}`}>
-          <stop offset="0" stopColor={colour} stopOpacity="0.62" />
-          <stop offset="0.55" stopColor={colour} stopOpacity="0.36" />
-          <stop offset="1" stopColor={colour} stopOpacity="0" />
-        </radialGradient>
-      ))}
-    </>
-  )
-}
-
-export function Washes({ layer }: { layer: string }) {
-  return (
-    <>
-      {WASHES.map(([name, cx, cy, rx, ry], i) => (
-        <ellipse key={i} cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#wash-${name}-${layer})`} />
-      ))}
-    </>
-  )
-}
 
 /** A ribbon with swallow-tailed ends, carrying a chapter of the CV; the name of the place is written above it. */
 export function Banner({ x, y, name, chapter }: { x: number; y: number; name: string; chapter: string }) {
@@ -82,7 +24,7 @@ export function Banner({ x, y, name, chapter }: { x: number; y: number; name: st
 /** the title of the map, on a scroll in the empty east */
 function Cartouche() {
   return (
-    <g transform="translate(2610 800)">
+    <g transform="translate(2535 800)">
       <g className="cartouche">
       <path className="i scroll-roll" d="M-168 -44c-14 0-18 10-18 20s6 16 16 14v62c-10-2-16 6-16 14s8 14 18 12ZM168 -44c14 0 18 10 18 20s-6 16-16 14v62c10-2 16 6 16 14s-8 14-18 12Z" />
       <path className="i scroll" d="M-170 -50Q0 -58 170 -50V46Q0 38 -170 46Z" />
