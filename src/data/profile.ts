@@ -56,6 +56,7 @@ export const research = [
 
 export const projects = [
   {
+    id: "cherry" as const,
     title: "Cherry: AI Shopping-Agent Visibility Tool",
     stack: ["LangGraph", "RAG", "Scraping API", "LLM Agents"],
     github: "https://github.com/alpha730/Cherry",
@@ -69,6 +70,7 @@ export const projects = [
     art: "mirror" as const,
   },
   {
+    id: "drishti" as const,
     title: "Drishti: AI Surveillance and Safety Platform",
     stack: ["Python", "FastAPI", "React", "YOLOv8", "OpenCV", "SQLite"],
     github: "https://github.com/ekjot9105-commits/AI-Border-Surveillance",
@@ -82,6 +84,7 @@ export const projects = [
     art: "seat" as const,
   },
   {
+    id: "remote-sensing" as const,
     title: "AI-Powered Remote Sensing Analysis Platform",
     stack: ["Python", "PyTorch", "LangChain", "Rasterio/GDAL"],
     github: "https://github.com/alpha730/sih-project",
@@ -94,6 +97,7 @@ export const projects = [
     art: "palantir" as const,
   },
   {
+    id: "voice-agent" as const,
     title: "AI Voice Agent for Community Health Workers",
     stack: ["Next.js", "TypeScript", "Sarvam AI", "Groq", "Supabase"],
     github: "https://github.com/alpha730/ASHA-Voice-Logging-Agent",
@@ -106,6 +110,7 @@ export const projects = [
     art: "voice" as const,
   },
   {
+    id: "decade-hunt" as const,
     title: "Decade Hunt: Duolingo English Test × JECRC AR Game",
     stack: ["React", "TypeScript", "MindAR", "Firebase"],
     github: "https://github.com/alpha730/DUO-Game",

@@ -1,10 +1,10 @@
 import { memo, useLayoutEffect, useRef } from "react"
 import { scene } from "../motion/scene"
-import { BEACONS } from "../motion/eggs"
 import { STOPS } from "../motion/world"
 import { COAST, COMPASS, MAP, REGION, ROUTE, SEA, SHORELINE } from "./geo"
 import Landmarks, { starPath } from "./landmarks"
-import { Banner, Storybook } from "./extras"
+import { Storybook } from "./extras"
+import { CHAPTERS } from "./chapters"
 
 const TERRAIN_URL = `${import.meta.env.BASE_URL}map/terrain.webp`
 const RHUMB_LINES = Array.from({ length: 8 }, (_, index) => {
@@ -14,17 +14,6 @@ const RHUMB_LINES = Array.from({ length: 8 }, (_, index) => {
   const [x, y] = COMPASS
   return `M${x - dx} ${y - dy}L${x + dx} ${y + dy}`
 }).join("")
-
-/** the chapter each stop on the road opens */
-const CHAPTERS = [
-  { id: "education", num: "I", name: "Hobbiton", chapter: "Education", label: [1290, 503] },
-  { id: "research", num: "II", name: "Rivendell", chapter: "Research", label: [1740, 423] },
-  { id: "projects", num: "III", name: "Eregion", chapter: "Projects", label: [1700, 660] },
-  { id: "skills", num: "IV", name: "Moria", chapter: "Skills", label: [2022, 744] },
-  { id: "experience", num: "V", name: "Edoras", chapter: "Experience", label: [1896, 1180] },
-  { id: "certifications", num: "VI", name: "Minas Tirith", chapter: "Certifications", label: [2190, 1049] },
-  { id: "contact", num: "", name: "Grey Havens", chapter: "Contact", label: [1000, 493] },
-]
 
 const BIG: [string, number, number, number?][] = [
   ["Eriador", 1470, 748],
@@ -78,7 +67,7 @@ const SMALL: [string, number, number, ("start" | "middle" | "end")?, boolean?][]
  */
 const MapArt = memo(function MapArt({ layer }: { layer: "far" | "near" }) {
   return (
-    <svg className={"map map-art " + layer} viewBox={`${REGION.x} ${REGION.y} ${REGION.w} ${REGION.h}`} preserveAspectRatio="none" focusable="false">
+    <svg className={"map map-art " + layer} viewBox={`${REGION.x} ${REGION.y} ${REGION.w} ${REGION.h}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
       <defs>
         <path id={"lp-misty-" + layer} d="M1968 236C1982 360 1998 480 2002 600" />
         <path id={"lp-anduin-" + layer} d="M2090 560C2106 640 2124 720 2136 800" />
@@ -156,11 +145,6 @@ const MapArt = memo(function MapArt({ layer }: { layer: "far" | "near" }) {
           <path key={i} d={l} />
         ))}
       </g>
-      <g className="labs-stop">
-        {CHAPTERS.map((c) => (
-          <Banner key={c.id} x={c.label[0]} y={c.label[1]} name={c.name} chapter={c.num ? `${c.num} · ${c.chapter}` : c.chapter} />
-        ))}
-      </g>
     </svg>
   )
 })
@@ -185,8 +169,6 @@ function MapStage() {
       needle: q<SVGGElement>(".head-needle"),
       traces: Array.from(root.querySelectorAll<SVGGElement>(".route-trace")),
       marks: Array.from(root.querySelectorAll<SVGGElement>(".mark")),
-      fires: Array.from(root.querySelectorAll<SVGGElement>(".fire")),
-      dusk: q<HTMLElement>(".dusk"),
       fogB: q<HTMLElement>(".fog-b"),
       fogL: q<HTMLElement>(".fog-l"),
     }
@@ -200,26 +182,13 @@ function MapStage() {
   }, [])
 
   return (
-    <div ref={ref} className="stage" aria-hidden="true">
+    <div ref={ref} className="stage">
       <div className="map-leaf">
         <MapArt layer="far" />
         <MapArt layer="near" />
-        <div className="dusk" />
         {/* the red road, as far as it has been travelled, and the places along it */}
-        <svg className="map map-road" viewBox="700 0 2200 1500" preserveAspectRatio="xMidYMid slice" focusable="false">
-          <defs>
-            <radialGradient id="fire-glow">
-              <stop offset="0" stopColor="#ffdf9b" stopOpacity="0.76" />
-              <stop offset="0.31" stopColor="#f7a14a" stopOpacity="0.38" />
-              <stop offset="1" stopColor="#ce5e26" stopOpacity="0" />
-            </radialGradient>
-            <linearGradient id="fire-heat" x1="0" x2="0" y1="1" y2="0">
-              <stop offset="0" stopColor="#ffdb86" />
-              <stop offset="0.52" stopColor="#ff9b38" />
-              <stop offset="1" stopColor="#d95128" />
-            </linearGradient>
-          </defs>
-          <path className="route-done" d={ROUTE.d} />
+        <svg className="map map-road" viewBox="700 0 2200 1500" preserveAspectRatio="xMidYMid slice" aria-label="Middle-earth chapter locations">
+          <path className="route-done" d={ROUTE.d} aria-hidden="true" />
           <g className="route-decoration">
             {Array.from({ length: 6 }, (_, i) => (
               <g key={i} className="route-trace">
@@ -229,12 +198,12 @@ function MapStage() {
             ))}
           </g>
           {CHAPTERS.map((c, i) => (
-            <a key={c.id} href={"#" + c.id} tabIndex={-1} className="mark-link">
+            <a key={c.id} href={"#" + c.id} tabIndex={-1} aria-hidden="true" className="mark-link">
               <g className="mark" data-x={STOPS[i].door[0]} data-y={STOPS[i].door[1]}>
                 <circle className="mark-hit" r="17" />
                 <circle className="mark-stamp" r="13.5" />
                 <circle className="mark-ring" r="10" />
-                {c.num ? (
+                {c.id !== "contact" ? (
                   <text className="mark-num" y="3.400" textAnchor="middle">
                     {c.num}
                   </text>
@@ -243,29 +212,6 @@ function MapStage() {
                 )}
               </g>
             </a>
-          ))}
-          {/* the beacon-fires of Gondor, unlit until they are called for */}
-          {BEACONS.map((b, i) => (
-            <g key={b.name} className="fire" data-x={b.x} data-y={b.y} style={{ "--fire-phase": `${i * -0.19}s` } as React.CSSProperties}>
-              <g className="fire-light" fill="url(#fire-glow)">
-                <ellipse cx="0" cy="4" rx="65" ry="27" />
-                <circle className="fire-halo" r="39" cy="-10" />
-              </g>
-              <path className="fire-pyre" d="M-12 7l3-4 4-3h10l4 3 3 4-4 2H-8Z" />
-              <path className="fire-logs" d="M-7 5 5 2M-5 1 7 5" />
-              <g className="fire-flame">
-                <path fill="url(#fire-heat)" d="M-7 2C-14-6-3-14-4-21c5 3 4 7 5 10 4-5 5-10 3-16 10 10 2 16 7 19C12-3 10 1 5 3Z" />
-                <path fill="#fff2c4" d="M-3 1C-7-5 1-7 1-15 7-9 3-5 6-3c1 5-5 7-9 4Z" />
-              </g>
-              <g className="fire-embers" fill="#ffd390">
-                <circle cx="-5" cy="-12" r="1.2" />
-                <circle cx="3" cy="-15" r="1" />
-                <circle cx="-1" cy="-19" r="0.8" />
-              </g>
-              <text className="fire-name" y={i % 2 ? -66 : -37} textAnchor="middle">
-                {b.name}
-              </text>
-            </g>
           ))}
           <g className="route-head">
             <circle className="head-face" r="9.5" />

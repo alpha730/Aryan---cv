@@ -683,18 +683,6 @@ a {
 }
 
 /* Khazad-dûm is written on the night side of the leaf */
-.night {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: none;
-  /* the colours are drained before the page is turned dark, then a little blue is laid over */
-  -webkit-backdrop-filter: grayscale(0.85) invert(1);
-  backdrop-filter: grayscale(0.85) invert(1);
-  background: rgba(40, 80, 210, 0.22);
-  pointer-events: none;
-}
-
 main,
 .footer {
   position: relative;
@@ -874,14 +862,18 @@ main {
   background: var(--bg);
 }
 
-/* The native hotspot is the point of the nib or blade. */
+/* The ivory point at the head of the staff is the native hotspot. */
 @media (hover: hover) and (pointer: fine) {
-  body {
-    cursor: url("/cursors/nib.svg") 3 3, auto;
+  body, #root .world-stage {
+    cursor: url("/cursors/staff.svg") 2 2, auto;
   }
 
-  :is(a[href], button:not(:disabled), [role="button"], summary, label[for]) {
-    cursor: url("/cursors/sting.svg") 3 3, pointer;
+  #root :is(a[href], button:not(:disabled), [role="button"], summary, label[for]) {
+    cursor: url("/cursors/staff-lit.svg") 2 2, pointer;
+  }
+
+  #root [data-mode="roam"] .world-stage:active {
+    cursor: grabbing;
   }
 
   :is(input, textarea, [contenteditable="true"]) {
@@ -1759,10 +1751,6 @@ main {
 
 /* ─── III. Projects ───────────────────────────────────────────────── */
 
-.forge-pin {
-  position: relative;
-}
-
 .relic {
   display: flex;
   flex-direction: column;
@@ -2094,54 +2082,6 @@ main {
 }
 
 /* desktop: the relics walk past sideways while the page is pinned */
-@media (min-width: 900px) {
-  .forge-pin {
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-  }
-
-  .forge-track {
-    display: flex;
-    align-items: center;
-    gap: 6vw;
-    width: max-content;
-    padding: 0 12vw 0 10vw;
-  }
-
-  .relic {
-    flex-direction: row;
-    width: min(940px, 74vw);
-    max-height: 78vh;
-  }
-
-  .relic-side {
-    flex: 0 0 36%;
-  }
-
-  .forge-end {
-    padding-right: 4vw;
-  }
-}
-
-@media (max-width: 899px) {
-  .forge-track {
-    display: grid;
-    gap: 24px;
-    padding: 40px 16px 110px;
-  }
-
-  .forge-end {
-    padding: 30px 0 0;
-    text-align: center;
-  }
-
-  .forge-end-big {
-    white-space: normal;
-  }
-}
-
 /* ─── IV. Skills ──────────────────────────────────────────────────── */
 
 .skills {
@@ -2424,120 +2364,6 @@ html.is-beacons {
   overscroll-behavior: none;
 }
 
-.dusk {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  background: radial-gradient(ellipse at 50% 49%, #5c637b, #293047 59%, #111722 100%);
-  mix-blend-mode: multiply;
-  pointer-events: none;
-}
-
-.is-beacons :is(.route-done, .route-decoration, .route-head, .mark-link, .route-plan) {
-  opacity: 0 !important;
-}
-
-.fire {
-  opacity: 0;
-  transition: opacity 0.45s ease;
-}
-
-.is-beacons .fire {
-  opacity: 0.55;
-}
-
-.is-beacons .fire.on {
-  opacity: 1;
-}
-
-.fire-light,
-.fire-flame,
-.fire-name {
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-
-.fire.on .fire-light,
-.fire.on .fire-flame,
-.fire.on .fire-name {
-  opacity: 1;
-}
-
-.fire-pyre {
-  fill: #251f20;
-  stroke: #141319;
-  stroke-width: 0.8;
-}
-
-.fire-logs {
-  fill: none;
-  stroke: #554237;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-}
-
-.fire.on .fire-logs {
-  stroke: #bd6741;
-}
-
-.fire-flame,
-.fire-embers {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-}
-
-.fire-embers {
-  opacity: 0;
-}
-
-.fire.on .fire-flame {
-  animation: beacon-flicker 1.12s var(--fire-phase) ease-in-out infinite;
-}
-
-.fire.on .fire-halo {
-  animation: beacon-glow 2.35s var(--fire-phase) ease-in-out infinite;
-}
-
-.fire.on .fire-embers {
-  animation: beacon-embers 1.75s var(--fire-phase) ease-out infinite;
-}
-
-.fire-name {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 12.5px;
-  fill: #fff1d0;
-  stroke: #232027;
-  stroke-width: 2px;
-  stroke-opacity: 0.7;
-  paint-order: stroke;
-}
-
-@media (max-width: 639px), (max-height: 540px) {
-  .fire-name {
-    display: none;
-  }
-}
-
-@keyframes beacon-flicker {
-  0%, 100% { transform: scale(0.94, 1.03) skewX(-4deg); }
-  26% { transform: scale(1.06, 0.89) skewX(4deg); }
-  51% { transform: scale(0.91, 1.14) skewX(-2deg); }
-  76% { transform: scale(1.08, 0.98) skewX(7deg); }
-}
-
-@keyframes beacon-glow {
-  0%, 100% { opacity: 0.63; }
-  42% { opacity: 1; }
-  68% { opacity: 0.76; }
-}
-
-@keyframes beacon-embers {
-  0% { opacity: 0; transform: translate(0, 0); }
-  17% { opacity: 1; }
-  88%, 100% { opacity: 0; transform: translate(6px, -30px); }
-}
-
 .beacons {
   --beacon-gold: #f1c981;
   --beacon-ink: #f7ead0;
@@ -2547,14 +2373,46 @@ html.is-beacons {
   justify-content: space-between;
   padding: clamp(60px, 10vh, 96px) var(--gutter) clamp(14px, 4vh, 44px);
   gap: 12px;
-  background: linear-gradient(#111524b3, transparent 39%, transparent 60%, #111524db);
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  max-width: none;
+  margin: 0;
+  border: none;
+  isolation: isolate;
+  background: #09111e;
+  overflow: hidden;
   color: var(--beacon-ink);
   text-align: center;
   animation: egg-in 0.55s both;
 }
 
+html.is-beacons .journey-map { visibility: hidden; }
+.beacons::backdrop { background: #09111e; }
+.beacon-range, .beacons::before, .beacons::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.beacon-range { z-index: -3; background-size: 100% 100%; }
+.beacons::before {
+  content: "";
+  z-index: -2;
+  background: linear-gradient(#050b17ee, #060d19ad 22%, transparent 36%, transparent 69%, #050a15db 85%, #050b17f5),
+    radial-gradient(ellipse closest-side, transparent 65%, #02071352 135%);
+}
+.beacons::after {
+  content: "";
+  inset: 8px;
+  width: auto;
+  height: auto;
+  border: 1px solid #deb47161;
+}
+.beacons .egg-close.replay-fires { right: auto; left: var(--gutter); }
 .beacons .egg-close {
-  top: max(14px, env(safe-area-inset-top));
+  top: max(19px, env(safe-area-inset-top));
   background: #151722cc;
   color: var(--beacon-ink);
 }
@@ -3349,17 +3207,12 @@ html.is-beacons {
 
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html.is-beacons :is(main, .footer, .hud-top, .hud-realm, .hud-road),
-  .fire,
-  .fire-light,
-  .fire-flame,
-  .fire-name,
-  .beacons-progress span {
-    transition: none;
-  }
+html[data-atlas-motion="off"].is-beacons :is(main, .footer, .hud-top, .hud-realm, .hud-road),
+[data-atlas-motion="off"] .beacons-progress span {
+  transition: none;
+}
 
-  .hero-hint::before,
+[data-atlas-motion="off"] :is(
   .orb-swirl,
   .mirror-water i,
   .seat-sweep,
@@ -3367,18 +3220,16 @@ html.is-beacons {
   .map-runes,
   .map-scan,
   .status i,
-  .fire.on .fire-flame,
-  .fire.on .fire-halo,
-  .fire.on .fire-embers,
   .beacons,
   .beacons-foot,
-  .gate {
-    animation: none;
-  }
+  .gate
+),
+[data-atlas-motion="off"] .hero-hint::before {
+  animation: none;
+}
 
-  .gate-leaf {
-    transition-duration: 0.01s;
-  }
+[data-atlas-motion="off"] .gate-leaf {
+  transition-duration: 0.01s;
 }
 /* the Ring mark beside the name: a painted gold band */
 .ring-mark {
@@ -3386,4 +3237,28 @@ html.is-beacons {
   flex: none;
   object-fit: contain;
   filter: drop-shadow(0 0 3px rgba(255, 200, 90, 0.45));
+}
+
+@media (max-width: 640px) {
+  .beacons .egg-close { padding: 9px 10px; font-size: 10px; letter-spacing: .1em; }
+  .beacons { padding: max(74px,11svh) 16px max(40px,7svh); }
+  .beacons h2 { font-size: clamp(22px,6.9vw,36px); }
+  .beacons-count { letter-spacing: .06em; }
+}
+@media (max-height: 540px) {
+  .beacons { padding: 18px 10px; }
+  .beacons .egg-close { padding: 6px; letter-spacing: .04em; font-size: 10px; }
+  .beacons-progress { margin: 6px auto; }
+  .beacons-region, .beacons-fine { display: none; }
+  .beacons-call { font-size: 19px; }
+}
+
+@media (max-width: 360px) {
+  .beacons .egg-close { padding-inline: 7px; }
+  .beacons h2 { font-size: 6.6vw; }
+}
+@media (max-height: 660px) and (min-height: 541px) {
+  .beacons { padding-top: 62px; padding-bottom: 18px; }
+  .beacons h2 { font-size: min(5.4vw,40px); }
+  .beacons-progress { margin-top: 8px; }
 }

@@ -19,12 +19,12 @@ export function openEgg(egg: Egg) {
 }
 
 /** The seven beacon-hills of Gondor, from Minas Tirith west to the borders of Rohan. */
-export const BEACONS: { name: string; x: number; y: number }[] = [
-  { name: "Amon Dîn", x: 2142, y: 1204 },
-  { name: "Eilenach", x: 2110, y: 1211 },
-  { name: "Nardol", x: 2078, y: 1205 },
-  { name: "Erelas", x: 2046, y: 1212 },
-  { name: "Min-Rimmon", x: 2014, y: 1206 },
-  { name: "Calenhad", x: 1982, y: 1213 },
-  { name: "Halifirien", x: 1950, y: 1207 },
+export const BEACONS: { name: string }[] = [
+  { name: "Amon Dîn" },
+  { name: "Eilenach" },
+  { name: "Nardol" },
+  { name: "Erelas" },
+  { name: "Min-Rimmon" },
+  { name: "Calenhad" },
+  { name: "Halifirien" },
 ]

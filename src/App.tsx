@@ -1,153 +1,208 @@
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import gsap from "gsap"
-import { ScrollTrigger } from "gsap/ScrollTrigger"
 import Lenis from "lenis"
 import { scene } from "./motion/scene"
-import Preloader from "./components/Preloader"
-import MapStage from "./map/MapStage"
+import { useMotionPreference } from "./motion/preference"
+import JourneyMap from "./map/JourneyMap"
+import { CHAPTERS, type ChapterId } from "./map/chapters"
+import WorldExplorer from "./map/WorldExplorer"
 import Hud from "./components/Hud"
 import Beacons from "./components/Beacons"
 import Doors from "./components/Doors"
 import Footer from "./components/Footer"
 import Hero from "./sections/Hero"
-import Marquee from "./sections/Marquee"
-import Education from "./sections/Education"
-import Research from "./sections/Research"
-import Projects from "./sections/Projects"
-import Skills from "./sections/Skills"
-import Experience from "./sections/Experience"
-import Certifications from "./sections/Certifications"
-import Contact from "./sections/Contact"
+import TitleCard from "./components/TitleCard"
+import { stories } from "./map/chapterStories"
+import { passageOpacity, type Passage } from "./map/passageTracks"
 
-gsap.registerPlugin(ScrollTrigger)
+function stopId(chapter: ChapterId, index: number) {
+  if (index < 0) return chapter
+  return chapter === "projects" ? stories.projects[index].link!.href.slice(1) : chapter + "-" + (index + 1)
+}
 
-/** the hands the book is written in; the cover stays shut until they have arrived */
-const FONTS = [
-  "400 1em 'Uncial Antiqua'",
-  "400 1em 'IM Fell English'",
-  "italic 400 1em 'IM Fell English'",
-  "400 1em 'IM Fell English SC'",
-  "400 1em 'EB Garamond'",
-  "italic 400 1em 'EB Garamond'",
-  "400 1em 'Noto Sans Runic'",
-]
+function resolveStop(id: string) {
+  for (const { id: chapter } of CHAPTERS) {
+    const index = stories[chapter].findIndex((_, i) => stopId(chapter, i) === id)
+    if (chapter === id || index >= 0) return { chapter, index }
+  }
+}
+
+const sectionFor = (id: string) => resolveStop(id)?.chapter ?? id
 
 export default function App() {
-  const [progress, setProgress] = useState(0)
-  const [ready, setReady] = useState(false)
-  /** the book has begun to open */
-  const [revealed, setRevealed] = useState(false)
-  const [introSkipped, setIntroSkipped] = useState(false)
-  /** the cover is gone and the page may scroll */
-  const [loaded, setLoaded] = useState(false)
+  const [selections, setSelections] = useState<Partial<Record<ChapterId, number>>>(() => {
+    const stop = resolveStop(location.hash.slice(1))
+    return stop ? { [stop.chapter]: stop.index } : {}
+  })
+  const [current, setCurrent] = useState(() => resolveStop(location.hash.slice(1))?.chapter)
+  const [exploring, setExploring] = useState(false)
+  const [crossing, setCrossing] = useState<Passage>()
+  const [landing, setLanding] = useState({ id: location.hash.slice(1) || "top", focus: false })
+  const motion = useMotionPreference()
+  const pages = useRef<HTMLDivElement>(null)
+  const entrance = useRef<Animation>()
+  const returnFocus = useRef<HTMLElement | null>(null)
+  const flyTo = useRef<(id: ChapterId, fromNavigation: boolean) => void>(null)
 
-  // wait for the lettering behind the cover
-  useEffect(() => {
-    if ("scrollRestoration" in history) history.scrollRestoration = "manual"
-    window.scrollTo(0, 0)
-    let live = true
-    let done = 0
-    const step = () => {
-      done++
-      if (live) setProgress((done / FONTS.length) * 0.92)
-    }
-    const fonts = Promise.all(FONTS.map((f) => document.fonts.load(f, "Aᚠ").then(step, step)))
-    Promise.race([fonts, new Promise((res) => setTimeout(res, 2500))]).then(() => {
-      if (!live) return
-      setProgress(1)
-      setReady(true)
-    })
-    return () => {
-      live = false
-    }
-  }, [])
+  // Preserve the reading position when the optional scroll runway changes size.
+  function toggleMotion() {
+    const target = crossing?.id ?? current
+    motion.toggle()
+    if (target) setLanding({id: target, focus: false})
+  }
 
-  // smooth scrolling, and one ticker for the whole scene
-  useEffect(() => {
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ScrollTrigger.config({ ignoreMobileResize: true })
-    const lenis = still ? null : new Lenis({ lerp: 0.09 })
+  function explore() {
+    returnFocus.current = document.activeElement as HTMLElement
+    setExploring(true)
+  }
+
+  function navigate(id: string, historyChange = false) {
+    const stop = resolveStop(id)
+    if (!stop && id !== "top") return
+    if (!historyChange && location.hash !== "#" + id) history.pushState(null, "", "#" + id)
+    if (stop) setSelections(previous => ({ ...previous, [stop.chapter]: stop.index }))
+    setCrossing(undefined)
+    setExploring(false)
+    setCurrent(stop?.chapter)
+    setLanding({ id, focus: !historyChange })
+  }
+
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.dataset.atlasMotion = motion.enabled ? "on" : "off"
+    scene.motionEnabled = motion.enabled
+    if (!motion.enabled) { entrance.current?.cancel(); return }
+    const lenis = new Lenis({ lerp: .09 })
     scene.lenis = lenis
-    lenis?.on("scroll", ScrollTrigger.update)
-    const tick = (time: number) => {
-      lenis?.raf(time * 1000)
-      scene.update(gsap.ticker.deltaRatio(60))
-    }
+    if (root.classList.contains("is-egg")) lenis.stop()
+    const tick = (time: number) => lenis.raf(time * 1000)
     gsap.ticker.add(tick)
-    gsap.ticker.lagSmoothing(0)
-
-    // anchor links glide instead of jumping
-    const onClick = (e: MouseEvent) => {
-      const a = (e.target as Element | null)?.closest?.("a[href^='#']")
-      if (!a) return
-      const id = a.getAttribute("href")!
-      const target = id === "#top" ? 0 : document.querySelector<HTMLElement>(id)
-      if (target === null) return
-      e.preventDefault()
-      if (lenis) lenis.scrollTo(target, { duration: 1.8 })
-      else if (target === 0) window.scrollTo({ top: 0 })
-      else target.scrollIntoView()
-    }
-    document.addEventListener("click", onClick)
     return () => {
       gsap.ticker.remove(tick)
-      document.removeEventListener("click", onClick)
-      lenis?.destroy()
+      lenis.destroy()
       scene.lenis = null
     }
-  }, [])
+  }, [motion.enabled])
 
-  // the page holds still until the book has opened
-  useEffect(() => {
-    const root = document.documentElement
-    document.querySelectorAll<HTMLElement>(".skip, .hud-top, main, .footer").forEach((el) => {
-      el.inert = !loaded
-    })
-    if (!loaded) {
-      root.classList.add("is-loading")
-      scene.lenis?.stop()
-      return
+  useLayoutEffect(() => {
+    pages.current!.inert = exploring
+    if (!exploring) return
+    scene.lenis?.stop()
+    return () => { scene.lenis?.start() }
+  }, [exploring, motion.enabled])
+
+  // Only the text layer relocates instantly. The persistent world camera
+  // travels straight to the new section without scrolling past unrelated stops.
+  useLayoutEffect(() => {
+    const id = sectionFor(landing.id)
+    const page = document.getElementById(id) ?? document.getElementById("top")!
+    function align() {
+      const y = Math.round(page.getBoundingClientRect().top + window.scrollY)
+      if (scene.lenis) {
+        scene.lenis.resize()
+        scene.lenis.scrollTo(y, { immediate: true, force: true })
+      } else window.scrollTo(0, y)
     }
-    root.classList.remove("is-loading")
-    scene.lenis?.start()
-    scene.relayout(true)
-    ScrollTrigger.refresh()
-    if (introSkipped) document.getElementById("hero-title")?.focus({ preventScroll: true })
-  }, [loaded, introSkipped])
+    align()
+    // A late font swap can change the height of earlier chapters on small
+    // screens. Re-anchor a deep link only if the reader hasn't scrolled.
+    const startY = window.scrollY
+    let anchored = true
+    void document.fonts.ready.then(() => {
+      if (anchored && Math.abs(startY - window.scrollY) < 2 && Math.abs(page.getBoundingClientRect().top) > 1) align()
+    })
+    if (landing.focus) page.querySelector<HTMLElement>("h1,h2")?.focus({ preventScroll: true })
+    entrance.current?.cancel()
+    // The camera controls the hero reveal during a return to the atlas.
+    if (motion.enabled && landing.id === id && !(landing.focus && id === "top")) {
+      entrance.current = page.animate([{ opacity: 0 }, { opacity: 0, offset: .42 }, { opacity: 1 }],
+        { duration: 1100, easing: "ease-in-out" })
+    }
+    return () => { anchored = false }
+  }, [landing])
 
-  const onOpen = useCallback(() => {
-    scene.relayout(true)
-    setRevealed(true)
-  }, [])
-  const onDone = useCallback((skipped = false) => {
-    setIntroSkipped(skipped)
-    setLoaded(true)
+  useEffect(() => {
+    history.scrollRestoration = "manual"
+    const chapters = CHAPTERS.map(({ id }) => ({ id, page: document.getElementById(id)! }))
+    const hero = document.getElementById("top")!
+    function sync() {
+      let active: ChapterId | undefined
+      let pass: Passage | undefined
+      let bottom = hero.getBoundingClientRect().bottom
+      for (const { id, page } of chapters) {
+        const bounds = page.getBoundingClientRect()
+        const start = bottom - innerHeight
+        if (scene.motionEnabled && start < -1 && bounds.top > 1 && bounds.top-bottom > 1) {
+          const progress = -start / (bounds.top-start)
+          pass = { id, progress }
+          if (progress >= .5) active = id
+          break
+        }
+        if (bounds.top > innerHeight * .5) break
+        active = id
+        bottom = bounds.bottom
+      }
+      setCrossing(pass)
+      setCurrent(active)
+    }
+    const layout = new ResizeObserver(sync)
+    layout.observe(document.querySelector("main")!)
+    function onClick(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href^='#']")
+      const id = link?.hash.slice(1)
+      if (!id) return
+      const next = resolveStop(id)
+      if (id !== "top" && !next) return
+      event.preventDefault()
+      if (link?.hasAttribute("data-journey") && next && flyTo.current) {
+        flyTo.current(next.chapter, link.dataset.journey === "navigation")
+        return
+      }
+      navigate(id)
+    }
+    const historyChange = () => navigate(location.hash.slice(1) || "top", true)
+    document.addEventListener("click", onClick)
+    window.addEventListener("popstate", historyChange)
+    window.addEventListener("scroll", sync, { passive: true })
+    window.addEventListener("resize", sync)
+    return () => {
+      layout.disconnect()
+      document.removeEventListener("click", onClick)
+      window.removeEventListener("popstate", historyChange)
+      window.removeEventListener("scroll", sync)
+      window.removeEventListener("resize", sync)
+    }
   }, [])
 
+  const selected = current ? selections[current] ?? -1 : -1
+  const opacity = crossing ? passageOpacity(crossing.progress) : 1
   return (
     <>
-      <a className="skip" href="#education">
-        Skip to content
-      </a>
-      <div className="atmosphere" aria-hidden="true" />
-      <MapStage />
-      <Hud revealed={revealed} />
-      <main id="main">
-        <Hero revealed={revealed} introSkipped={introSkipped} />
-        <Marquee />
-        <Education />
-        <Research />
-        <Projects />
-        <Skills />
-        <Experience />
-        <Certifications />
-        <Contact />
-      </main>
-      <Footer />
-      <div className="night" aria-hidden="true" />
+      <WorldExplorer current={current} topic={selected} exploring={exploring} motion={motion.enabled}
+        crossing={crossing} selections={selections} flyTo={flyTo}
+        onExplore={explore}
+        onTopic={index => current && navigate(stopId(current, index))}
+        onOpen={id => navigate(id)} onToggleMotion={toggleMotion} onClose={() => {
+          setExploring(false)
+          requestAnimationFrame(() => returnFocus.current?.focus({ preventScroll: true }))
+        }} />
+      <div ref={pages} className="portfolio" data-exploring={exploring}>
+        <a className="skip" href="#education">Skip to content</a>
+        <Hud current={current} />
+        <JourneyMap reading={selected >= 0} current={current} motionEnabled={motion.enabled}
+          onToggleMotion={toggleMotion} onExplore={explore} />
+        <main id="main" style={crossing ? { opacity, visibility: opacity === 0 ? "hidden" : undefined } : undefined}>
+          <Hero onExplore={explore} />
+          {CHAPTERS.map(({ id }) => (
+            <TitleCard key={id} chapter={id} selected={selections[id] ?? -1}
+              select={index => navigate(stopId(id, index))} />
+          ))}
+        </main>
+        <Footer />
+      </div>
       <Beacons />
       <Doors />
-      {loaded ? null : <Preloader progress={progress} ready={ready} onOpen={onOpen} onDone={onDone} />}
     </>
   )
 }

@@ -7,7 +7,7 @@ const running = new WeakMap<Element, number>()
 export function decode(el: HTMLElement | SVGElement, text = el.dataset.text ?? el.textContent ?? "", ms = 900) {
   el.dataset.text = text
   cancelAnimationFrame(running.get(el) ?? 0)
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (document.documentElement.dataset.atlasMotion !== "on") {
     el.textContent = text
     return
   }

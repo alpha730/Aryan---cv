@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" class="is-loading">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#ece2cb" />
+    <meta name="theme-color" content="#131b1b" />
     <title>Aryan Kumar — AI & ML</title>
     <meta
       name="description"
@@ -15,11 +15,16 @@
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="image" href="%BASE_URL%book/westmarch-leather.webp" type="image/webp" />
+    <link rel="preload" as="image" href="%BASE_URL%map/open-world.webp" media="(min-aspect-ratio: 24/25)" type="image/webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="%BASE_URL%map/open-world-portrait.webp" media="(aspect-ratio < 24/25)" type="image/webp" fetchpriority="high" />
     <link
       href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&family=Noto+Sans+Runic&family=Uncial+Antiqua&display=swap"
-      rel="stylesheet"
+      rel="stylesheet" media="print" onload="this.media='all'"
     />
+    <script type="module">
+      import { prepareWorld } from "/src/map/terrainRenderer.ts"
+      prepareWorld()
+    </script>
   </head>
   <body>
     <div id="root"></div>

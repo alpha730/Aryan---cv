@@ -1,10 +1,7 @@
-import { memo, useLayoutEffect, useRef } from "react"
-import gsap from "gsap"
-import TitleCard, { titleCardMotion } from "../components/TitleCard"
 import { Chips } from "../components/Chips"
 import { Arrow } from "../components/icons"
 import { projects } from "../data/profile"
-import { morphTrigger } from "../motion/scene"
+import { stories } from "../map/chapterStories"
 
 function RelicArt({ kind }: { kind: "mirror" | "seat" | "palantir" | "voice" | "map" }) {
   if (kind === "mirror") {
@@ -75,136 +72,14 @@ function RelicArt({ kind }: { kind: "mirror" | "seat" | "palantir" | "voice" | "
   )
 }
 
-function Projects() {
-  const ref = useRef<HTMLElement>(null)
-
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const card = el.querySelector<HTMLElement>(".tc")!
-    const pinEl = el.querySelector<HTMLElement>(".forge-pin")!
-    const track = el.querySelector<HTMLElement>(".forge-track")!
-    // the map drifts twice while the projects walk past: halfway along, and at the last one
-    const relics = Array.from(el.querySelectorAll<HTMLElement>(".relic"))
-    const second = relics[Math.round((relics.length - 1) / 2)]
-    const third = relics[relics.length - 1]
-    const ctx = gsap.context(() => {
-      // the map draws close on Eregion, then settles behind the first project
-      morphTrigger(4, { trigger: card, start: "top 75%", end: "top 5%" })
-      morphTrigger(5, { trigger: pinEl, start: "top bottom", end: "top top" })
-    }, el)
-
-    const mm = gsap.matchMedia(el)
-    mm.add(
-      // Both feature queries can be false, but the map still needs its scroll triggers.
-      { all: "all", wide: "(min-width: 900px)", motion: "(prefers-reduced-motion: no-preference)" },
-      (c) => {
-        const { wide, motion } = c.conditions ?? {}
-        if (motion) titleCardMotion(card)
-        if (wide) {
-          // vertical scrolling walks the projects past sideways
-          const distance = () => track.scrollWidth - window.innerWidth
-          const relics = gsap.utils.toArray<HTMLElement>(".relic, .forge-end")
-          const skewTo = gsap.quickTo(relics, "skewX", { duration: 0.6, ease: "power3" })
-          const walk = gsap.to(track, {
-            x: () => -distance(),
-            ease: "none",
-            scrollTrigger: {
-              trigger: pinEl,
-              start: "top top",
-              end: () => "+=" + distance(),
-              pin: true,
-              scrub: motion ? 0.8 : true,
-              invalidateOnRefresh: true,
-              onUpdate: (self) => {
-                if (motion) skewTo(gsap.utils.clamp(-7, 7, self.getVelocity() / -320))
-              },
-              onScrubComplete: () => skewTo(0),
-            },
-          })
-          // the map drifts on as the middle project arrives
-          if (second) morphTrigger(6, { trigger: second, containerAnimation: walk, start: "left 85%", end: "left 30%" })
-          // and again for the last
-          if (third) morphTrigger(7, { trigger: third, containerAnimation: walk, start: "left 85%", end: "left 30%" })
-          if (motion) {
-            gsap.from(".forge-end .split-char", {
-              opacity: 0,
-              yPercent: 60,
-              stagger: 0.03,
-              ease: "power2.out",
-              scrollTrigger: { trigger: ".forge-end", containerAnimation: walk, start: "left 85%", end: "left 45%", scrub: true },
-            })
-          }
-        } else {
-          if (second) morphTrigger(6, { trigger: second, start: "top 85%", end: "top 30%" })
-          if (third) morphTrigger(7, { trigger: third, start: "top 85%", end: "top 30%" })
-          if (motion) {
-            gsap.utils.toArray<HTMLElement>(".relic").forEach((r) => {
-              gsap.from(r, { opacity: 0, y: 60, duration: 1, ease: "power3.out", scrollTrigger: { trigger: r, start: "top 88%" } })
-            })
-          }
-        }
-      }
-    )
-    return () => {
-      mm.revert()
-      ctx.revert()
-    }
-  }, [])
-
-  return (
-    <section ref={ref} id="projects" className="chapter" aria-labelledby="projects-title">
-      <TitleCard
-        kicker="Chapter III"
-        realm="Eregion"
-        title="Projects"
-        relic="The forges of Ost-in-Edhil"
-        lore="Here the Elven-smiths made their greatest works. These are mine, forged in code."
-        titleId="projects-title"
-      />
-      <div className="forge-pin">
-        <div className="forge-track">
-          {projects.map((p) => (
-            <article className="relic" key={p.title}>
-              <div className="relic-side">
-                <RelicArt kind={p.art} />
-                <p className="relic-caption">
-                  <span className="relic-name">{p.relic}</span>
-                  {p.lore}
-                </p>
-              </div>
-              <div className="relic-body">
-                <header className="entry-head">
-                  <h3 className="entry-title">{p.title}</h3>
-                  {p.github ? (
-                    <a className="textlink" href={p.github} target="_blank" rel="noopener noreferrer">
-                      GitHub <Arrow />
-                    </a>
-                  ) : null}
-                </header>
-                <Chips items={p.stack} />
-                <ul className="entry-points">
-                  {p.points.map((pt) => (
-                    <li key={pt}>{pt}</li>
-                  ))}
-                </ul>
-              </div>
-            </article>
-          ))}
-          <div className="forge-end">
-            <p className="forge-end-big">
-              {"More projects".split("").map((ch, i) => (
-                <span className="split-char" key={i}>
-                  {ch === " " ? " " : ch}
-                </span>
-              ))}
-            </p>
-            <p className="forge-end-small">are being forged.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
+export default function Projects({ index }: { index: number }) {
+  const stop = stories.projects[index]
+  const project = projects.find(item => "#" + item.id === stop.link?.href)!
+  return <>
+    <div className="project-seal"><RelicArt kind={project.art} /></div>
+    <h3>{project.title}</h3>
+    <a href={project.github} target="_blank" rel="noopener noreferrer">GitHub <Arrow /></a>
+    <Chips items={project.stack} />
+    <ul className="project-notes">{project.points.map(point => <li key={point}>{point}</li>)}</ul>
+  </>
 }
-
-export default memo(Projects)

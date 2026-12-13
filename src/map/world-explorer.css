@@ -1,0 +1,178 @@
+.world-explorer {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: #fff0ce;
+  background: #1a211e;
+}
+.world-explorer::backdrop { background: #1a211e; }
+html:has(.world-explorer[open]) { overflow: hidden; }
+
+.world-layout, .world-stage, .world-drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.world-stage {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  overflow: hidden;
+  background: #63746e url(/map/open-world.webp) center / cover no-repeat;
+}
+.world-stage:active { cursor: grabbing; }
+.world-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(transparent 84%, #100d08a8);
+  box-shadow: inset 0 0 50px #22150633;
+}
+.world-header, .world-toolbar {
+  position: absolute;
+  z-index: 3;
+  right: max(18px, env(safe-area-inset-right));
+  pointer-events: none;
+}
+.world-header { top: max(16px, env(safe-area-inset-top)); }
+.world-toolbar {
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px;
+}
+.world-header-actions, .world-zoom {
+  pointer-events: auto;
+  display: flex;
+  background: #21160eeb;
+  border: 1px solid #dfb675;
+  box-shadow: 0 3px 12px #140c0659;
+  padding: 3px;
+  gap: 2px;
+}
+.world-zoom { grid-column: 2; grid-row: 1 / 3; }
+.world-explorer button {
+  min-width: 42px;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: #ffedca;
+  padding: 6px 14px;
+  font: 16px/1.15 var(--serif);
+  cursor: pointer;
+}
+.world-explorer button:hover { background: #744b2e; }
+.world-explorer .world-zoom button[aria-pressed=true] { background: #e7c58d; color: #291709; }
+.world-explorer button:focus-visible { outline: 2px solid #f3ce89; }
+.world-status, #world-controls {
+  margin: 0;
+  text-shadow: 0 1px 3px #0e0b04, 0 1px 7px #110b07;
+}
+.world-status { font: 400 22px/1.1 var(--serif); }
+#world-controls { font-size: 15px; }
+.touch-guide { display: none; }
+@media (pointer: coarse) {
+  .touch-guide { display: inline; }
+  .mouse-guide { display: none; }
+}
+
+.world-road, .world-journey, .world-journey-edge { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.world-road { stroke: #ffe6ac; stroke-dasharray: 1 6; stroke-width: 1.4px; opacity: .53; vector-effect: non-scaling-stroke; }
+.world-journey { stroke: #9e281d; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.world-journey-edge { stroke: #ffe1ac; opacity: .84; stroke-width: 5px; vector-effect: non-scaling-stroke; }
+.world-pin { cursor: pointer; outline: none; }
+.world-pin-target { fill: transparent; }
+.world-pin:focus-visible .world-pin-target { stroke: #ffe9ab; stroke-width: 2px; }
+.world-pin-dot {
+  fill: #d5a053;
+  stroke: #fff1c5;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 1px 2px #191009);
+}
+.world-pin text {
+  font: italic 400 clamp(16px, 1.45vw, 23px) var(--serif);
+  fill: #fff4d3;
+  stroke: #221709bb;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-shadow: 0 2px 6px #0d0604;
+}
+.world-pin:is(:hover, :focus-visible, [aria-pressed=true]) .world-pin-dot { fill: #972518; }
+.world-pin:is(:hover, :focus-visible, [aria-pressed=true]) text { fill: #ffdf93; stroke: #47170b; }
+.terrain-walker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  will-change: transform;
+}
+.terrain-walker::before {
+  content: "";
+  position: absolute;
+  inset: 75% 19% 10% 28%;
+  background: radial-gradient(ellipse, #140b04dc, #180f0866 45%, transparent 72%);
+  transform: rotate(-6deg);
+}
+.terrain-walker :is(canvas,svg) {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 1px #1d1209) drop-shadow(0 0 1px #ffe7aa);
+}
+.world-explorer[data-mode=home][data-flying=true] .terrain-walker { visibility: hidden; }
+[data-atlas-motion=on] .hobbit-body { animation: hobbit-breathe 3s ease-in-out infinite; }
+[data-atlas-motion=on] .hobbit[data-walking=true] .hobbit-body { animation: hobbit-bob .32s ease-in-out infinite; }
+[data-atlas-motion=on] .hobbit[data-walking=true] .hobbit-foot {
+  transform-origin: 0 -12px;
+  animation: hobbit-step .64s linear infinite;
+}
+[data-atlas-motion=on] .hobbit[data-walking=true] .hobbit-front { animation-delay: -.32s; }
+[data-atlas-motion=on] .hobbit[data-walking=true] .hobbit-stick {
+  transform-origin: 3px -21px;
+  animation: hobbit-plant .64s ease-in-out infinite;
+}
+@keyframes hobbit-step {
+  0%,100% { transform: translateX(5px) rotate(-12deg); }
+  50% { transform: translateX(-5px) rotate(12deg); }
+  75% { transform: translateY(-4px); }
+}
+@keyframes hobbit-plant {
+  0%,100% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+  75% { transform: translateY(-3px); }
+}
+@keyframes hobbit-bob { 50% { transform: translateY(-2px) rotate(2deg); } }
+@keyframes hobbit-breathe { 50% { transform: translateY(-1px); } }
+.hero .world-open { cursor: pointer; }
+
+@media (max-width: 670px) {
+  .world-header { right: 10px; top: max(10px, env(safe-area-inset-top)); }
+  .world-toolbar {
+    left: 0;
+    right: 0;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+  }
+  .world-status { font-size: 18px; }
+  #world-controls { font-size: 14px; }
+  .world-zoom { margin-top: 5px; }
+  .world-pin text { font-size: 14px; }
+  .world-explorer button { padding-inline: 10px; font-size: 15px; }
+}
+@media (max-height: 500px) {
+  .world-toolbar { display: flex; justify-content: flex-end; right: 8px; bottom: 6px; }
+  .world-status, #world-controls { display: none; }
+  .world-header { top: 6px; right: 8px; }
+}

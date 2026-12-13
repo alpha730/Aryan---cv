@@ -1,5 +1,5 @@
-import { memo, useEffect, useRef, useState } from "react"
-import gsap from "gsap"
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { lightRange } from "../motion/beaconRange"
 import { Arrow } from "./icons"
 import { profile } from "../data/profile"
 import { BEACONS, onEgg } from "../motion/eggs"
@@ -15,7 +15,9 @@ function Beacons() {
   const [open, setOpen] = useState(false)
   /** how many fires are burning */
   const [lit, setLit] = useState(0)
-  const dialogRef = useRef<HTMLDivElement>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [replay, setReplay] = useState(0)
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => onEgg((egg) => {
@@ -24,63 +26,38 @@ function Beacons() {
     setOpen(true)
   }), [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return
     const root = document.documentElement
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    const fires = scene.map?.fires ?? []
-    const returnFocus = document.activeElement
+    const dialog = dialogRef.current!
+    const trigger = document.activeElement
+    dialog.showModal()
     root.classList.add("is-egg", "is-beacons")
     scene.lenis?.stop()
-    gsap.killTweensOf(scene, "egg")
-    fires.forEach((fire) => fire.classList.remove("on"))
-    const light = (i: number) => {
-      fires[i]?.classList.add("on")
-      setLit(i + 1)
-    }
-    const sequence = gsap.timeline()
-    if (still) {
-      scene.egg = 1
-      BEACONS.forEach((_, i) => light(i))
-    } else {
-      sequence.to(scene, { egg: 1, duration: 1.45, ease: "power2.inOut" })
-      BEACONS.forEach((_, i) => sequence.call(() => light(i), [], 1.55 + i * 0.48))
-    }
     closeRef.current?.focus({ preventScroll: true })
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false)
-        return
-      }
-      if (e.key !== "Tab") return
-      const close = closeRef.current
-      const answer = dialogRef.current?.querySelector<HTMLAnchorElement>(".beacons-answer")
-      if (close && (!answer || document.activeElement === (e.shiftKey ? close : answer))) {
-        e.preventDefault()
-        const next = e.shiftKey && answer ? answer : close
-        next.focus()
-      }
-    }
-    window.addEventListener("keydown", onKey)
     return () => {
-      window.removeEventListener("keydown", onKey)
-      sequence.kill()
-      gsap.to(scene, {
-        egg: 0,
-        duration: still ? 0 : 0.95,
-        ease: "power2.inOut",
-        onComplete: () => fires.forEach((f) => f.classList.remove("on")),
-      })
+      dialog.close()
       root.classList.remove("is-egg", "is-beacons")
       scene.lenis?.start()
-      if (returnFocus instanceof HTMLElement) returnFocus.focus({ preventScroll: true })
+      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true })
     }
   }, [open])
+
+  useEffect(() => {
+    if (open && canvas.current) return lightRange(canvas.current, !scene.motionEnabled, setLit)
+  }, [open, replay])
 
   if (!open) return null
   const done = lit >= BEACONS.length
   return (
-    <div ref={dialogRef} className="egg beacons" role="dialog" aria-modal="true" aria-labelledby="beacons-title">
+    <dialog ref={dialogRef} className="egg beacons" aria-labelledby="beacons-title"
+      onCancel={event => { event.preventDefault(); setOpen(false) }}>
+      <canvas className="beacon-range" aria-hidden="true" />
+      <canvas ref={canvas} className="beacon-range" aria-hidden="true" />
+      {scene.motionEnabled && <button type="button" className="egg-close replay-fires" onClick={() => {
+        setLit(0)
+        setReplay(value => value+1)
+      }}>↻ Replay</button>}
       <button ref={closeRef} type="button" className="egg-close" onClick={() => setOpen(false)}>
         Back to the page
       </button>
@@ -103,7 +80,7 @@ function Beacons() {
           <p className="beacons-fine">It opens a letter to {profile.name}.</p>
         </div>
       ) : null}
-    </div>
+    </dialog>
   )
 }
 

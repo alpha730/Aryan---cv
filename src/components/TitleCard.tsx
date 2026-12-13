@@ -1,65 +1,86 @@
-import gsap from "gsap"
-import { ScrollTrigger } from "gsap/ScrollTrigger"
-import { SplitChars } from "./Split"
-import { decode } from "../motion/text"
+import { useRef } from "react"
+import { CHAPTERS, type ChapterId } from "../map/chapters"
+import { stories } from "../map/chapterStories"
+import Education from "../sections/Education"
+import Research from "../sections/Research"
+import Projects from "../sections/Projects"
+import Skills from "../sections/Skills"
+import Experience from "../sections/Experience"
+import Certifications from "../sections/Certifications"
+import Contact from "../sections/Contact"
+import "../map/project-atlas.css"
+
+const chapters = {
+  education: { intro: "I finished school in 2024 and began my AI and Data Science degree in Jaipur the following year.", Detail: Education },
+  research: { intro: "I tested whether an AI agent answering satellite data questions would follow instructions hidden in its sources.", Detail: Research },
+  projects: { intro: "Five projects, from AI shopping agents to an augmented reality game built for my campus.", Detail: Projects },
+  skills: { intro: "My work spans machine learning, satellite data and web apps. See which tools I use for each.", Detail: Skills },
+  experience: { intro: "I worked as an AI Engineer at Qualfocus on a virtual interior design app.", Detail: Experience },
+  certifications: { intro: "I earned an IBM professional certificate through Coursera. Explore the credential and two examples from my work.", Detail: Certifications },
+  contact: { intro: "I’m open to internships and research collaborations in AI, machine learning and Earth observation.", Detail: Contact },
+}
 
 interface TitleCardProps {
-  /** "Chapter I", or "Epilogue" */
-  kicker: string
-  realm: string
-  /** The section's heading, as the CV has it. */
-  title: string
-  /** What stands at this place on the map. */
-  relic: string
-  lore: string
-  titleId: string
+  chapter: ChapterId
+  selected: number
+  select: (index: number) => void
 }
 
-/** A chapter's opening screen: its place on the map above, the CV heading below. */
-export default function TitleCard({ kicker, realm, title, relic, lore, titleId }: TitleCardProps) {
-  return (
-    <header className="tc">
-      <div className="tc-copy">
-        <div>
-          <p className="tc-kicker">
-            <span>{kicker}</span>
-            <span className="tc-realm">{realm}</span>
-          </p>
-          <h2 className="tc-title" id={titleId}>
-            <SplitChars text={title} />
-          </h2>
-          <p className="tc-label">{relic}</p>
-        </div>
-        <p className="tc-lore">{lore}</p>
-      </div>
-    </header>
-  )
-}
+export default function TitleCard({ chapter, selected, select }: TitleCardProps) {
+  const ref = useRef<HTMLElement>(null)
+  const { intro, Detail } = chapters[chapter]
+  const stops = stories[chapter]
+  const stop = stops[selected]
+  const index = CHAPTERS.findIndex(item => item.id === chapter)
+  const { num, name, place } = CHAPTERS[index]
+  const next = CHAPTERS[index + 1]
+  const following = stops[selected + 1]
+  const titleId = chapter + "-title"
+  const topic = chapter === "projects" ? "project" : "topic"
 
-/** Letters rise in as the card arrives and drift up and away as it leaves. */
-export function titleCardMotion(card: HTMLElement) {
-  const chars = card.querySelectorAll(".tc-title .split-char")
-  const rest = card.querySelectorAll(".tc-kicker, .tc-label, .tc-lore")
-  gsap
-    .timeline({ scrollTrigger: { trigger: card, start: "top 85%", end: "bottom top", scrub: 0.6 } })
-    .fromTo(
-      chars,
-      { opacity: 0, yPercent: 70, rotateX: -80, filter: "blur(10px)" },
-      { opacity: 1, yPercent: 0, rotateX: 0, filter: "blur(0px)", duration: 0.22, stagger: { amount: 0.12 }, ease: "power2.out" },
-      0
-    )
-    .fromTo(rest, { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.2, stagger: 0.04, ease: "power2.out" }, 0.1)
-    .to(chars, { opacity: 0, yPercent: -55, filter: "blur(8px)", duration: 0.18, stagger: { amount: 0.06 }, ease: "power1.in" }, 0.6)
-    .to(rest, { opacity: 0, y: -34, duration: 0.16, stagger: 0.03 }, 0.6)
-    .to({}, { duration: 0.16 })
-  // the realm's name flickers out of runes as the card settles
-  const realm = card.querySelector<HTMLElement>(".tc-realm")
-  if (realm) {
-    ScrollTrigger.create({
-      trigger: card,
-      start: "top 40%",
-      onEnter: () => decode(realm),
-      onEnterBack: () => decode(realm),
-    })
+  function overview() {
+    select(-1)
+    ref.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true })
   }
+
+  return (
+    <section ref={ref} id={chapter} className="world-page" aria-labelledby={titleId}
+      onKeyDown={event => { if (event.key === "Escape" && stop) overview() }}>
+      <header className="chapter-front project-atlas" data-reading={!!stop}>
+        <div className="chapter-copy">
+          <p className="realm-kicker"><span>{chapter === "contact" ? "Epilogue" : "Chapter " + num}</span><span className="tc-realm">{place}</span></p>
+          {stop && <select className="project-picker" value={selected} aria-label={"Switch " + topic}
+            onChange={event => select(Number(event.target.value))}>
+            {stops.map((item, i) => <option key={item.name} value={i}>{item.name}</option>)}
+          </select>}
+          <h2 className="realm-title" id={titleId} tabIndex={-1}>{name}</h2>
+          {!stop && <p className="realm-intro">{intro}</p>}
+          <div className="project-index" role="group" aria-label={"Choose a " + topic}>
+            {stops.map((item, i) => <button type="button" key={item.name} aria-pressed={selected === i}
+              onClick={() => select(i)}>{item.name}</button>)}
+          </div>
+          <div className="story-actions">
+            {stop && <button key="previous" type="button" onClick={() => select(selected - 1)} aria-label={"Previous " + topic}>←</button>}
+            {following
+              ? <button key="advance" type="button" onClick={() => select(selected + 1)}>
+                  {stop ? "Next · " + following.name : "Explore " + name} <span aria-hidden="true">→</span>
+                </button>
+              : <a data-journey href={next ? "#" + next.id : "#top"}>
+                  {next ? "On to " + next.place : "Return to atlas"} <span aria-hidden="true">→</span>
+                </a>}
+            {stop && <button className="story-reset" type="button" onClick={overview}>Overview</button>}
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            {stop && <article key={selected} className="project-entry">
+              <p>{stop.place ?? stop.name} · {selected + 1} / {stops.length}</p>
+              <Detail index={selected} />
+              {chapter !== "projects" && chapter !== "research" && <p className="detail-copy">{stop.story}</p>}
+              {chapter !== "projects" && stop.link && <a href={stop.link.href}
+                target={stop.link.href.startsWith("#") ? undefined : "_blank"} rel="noopener noreferrer">{stop.link.label}</a>}
+            </article>}
+          </div>
+        </div>
+      </header>
+    </section>
+  )
 }

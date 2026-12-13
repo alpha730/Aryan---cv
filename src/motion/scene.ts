@@ -2,8 +2,7 @@ import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import type Lenis from "lenis"
 import { REGION, ROUTE } from "../map/geo"
-import { decode } from "./text"
-import { KEYFRAMES, REALMS, ROMAN, STOP, STOPS, TRANSITIONS, frameCam, type Cam } from "./world"
+import { KEYFRAMES, REALMS, STOP, STOPS, TRANSITIONS, frameCam, type Cam } from "./world"
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -36,18 +35,9 @@ export interface MapParts {
   needle: SVGGElement
   traces: SVGGElement[]
   marks: SVGGElement[]
-  /** the beacon-fires, and the dusk that falls when they are lit */
-  fires: SVGGElement[]
-  dusk: HTMLElement
   fogB: HTMLElement
   fogL: HTMLElement
 }
-
-/** The travelled route uses longer, more legible strokes than the plan. */
-const DASH = 12
-const GAP = 5
-const DASHES = `${DASH} ${GAP} `.repeat(Math.ceil(ROUTE.total / (DASH + GAP)) + 1)
-const PAIR = `${DASH} ${GAP} `.length
 
 /**
  * Turns scroll into the journey: each ScrollTrigger registered with
@@ -56,25 +46,16 @@ const PAIR = `${DASH} ${GAP} `.length
  */
 class Scene {
   lenis: Lenis | null = null
+  motionEnabled = false
   map: MapParts | null = null
   cams: Cam[] = []
   progress = new Float32Array(TRANSITIONS)
   stage = 0
-  /** 0–1: how far the view has been called away to the beacons of Gondor */
-  egg = 0
 
-  private reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
-  private realm = -1
   private vars = ""
   private layoutW = 0
   private layoutH = 0
-  private roadH = 0
-  private road: HTMLElement | null = null
   private paintedStage = -1
-  private paintedEgg = 0
-  private night: HTMLElement | null = null
-  private skills: HTMLElement | null = null
-  private clip = ""
   private shown: Record<string, string> = {}
   private farScale = 0.5
   private nearScale = 2
@@ -102,11 +83,6 @@ class Scene {
       const copyTop = k.mode === "hero" ? heroCopyTop : k.mode === "title" ? (titleTops[title++] ?? vh * 0.6) : vh
       return frameCam(k, vw, vh, copyTop)
     })
-    this.road = document.querySelector<HTMLElement>(".hud-road-ring")
-    const track = this.road?.parentElement
-    this.roadH = track ? Math.max(0, track.clientHeight - 13) : 0
-    this.night = document.querySelector<HTMLElement>(".night")
-    this.skills = document.getElementById("skills")
     this.sizeSheets()
     this.paintedStage = -1
   }
@@ -115,17 +91,12 @@ class Scene {
   update(frames: number) {
     let target = 0
     for (let i = 0; i < this.progress.length; i++) target += this.progress[i]
-    const k = this.reduced.matches ? 1 : 1 - Math.pow(1 - 0.14, frames)
+    const k = this.motionEnabled ? 1 - Math.pow(1 - 0.14, frames) : 1
     this.stage += (target - this.stage) * k
     if (Math.abs(target - this.stage) < 0.0004) this.stage = target
 
-    const max = ScrollTrigger.maxScroll(window)
-    const along = max > 0 ? Math.min(1, window.scrollY / max) : 0
-
-    if (this.stage !== this.paintedStage || this.egg !== this.paintedEgg) this.paintMap()
+    if (this.stage !== this.paintedStage) this.paintMap()
     this.paintRealm()
-    this.paintNight()
-    if (this.road) this.road.style.transform = `translate3d(0, ${(along * this.roadH).toFixed(1)}px, 0)`
   }
 
   private pair() {
@@ -183,21 +154,6 @@ class Scene {
     let fogB = lerp(A.fogB, B.fogB, e)
     let fogL = lerp(A.fogL, B.fogL, e)
 
-    // the beacons: wherever the reader is, the view is called away to the White Mountains at dusk
-    const g = smooth(this.egg)
-    this.paintedEgg = this.egg
-    if (g > 0) {
-      const to = Math.min(vw / 470, vh / 400, this.nearScale)
-      const ridgeInView = vh < 480 ? 0.54 : 0.48
-      cx = lerp(cx, 2046, g)
-      cy = lerp(cy, 1210 + ((0.5 - ridgeInView) * vh) / to, g)
-      s = Math.exp(lerp(Math.log(s), Math.log(to), g)) * (1 - 0.5 * Math.sin(Math.PI * this.egg))
-      dim = lerp(dim, 1, g)
-      fogB *= 1 - g
-      fogL *= 1 - g
-    }
-    this.put("dusk", m.dusk, "opacity", (g * 0.88).toFixed(3))
-
     // the two painted sheets slide and scale; the near one takes over as the view draws close
     const x = vw / 2 - (cx - REGION.x) * s
     const y = vh / 2 - (cy - REGION.y) * s
@@ -209,16 +165,13 @@ class Scene {
     if (near > 0) m.near.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${(s / this.nearScale).toFixed(5)})`
     this.put("dim", m.leaf, "opacity", dim.toFixed(3))
 
-    // the travelled road, in red dashes, on its own sheet
+    // A continuous line marks the travelled road over the dotted plan.
     const w = vw / s
     const h = vh / s
     m.road.setAttribute("viewBox", `${(cx - w / 2).toFixed(2)} ${(cy - h / 2).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`)
     const inv = 1 / s
-    const whole = Math.floor(dist / (DASH + GAP))
-    const rest = dist - whole * (DASH + GAP)
-    const dash = DASHES.slice(0, whole * PAIR) + (rest < DASH ? `${rest.toFixed(1)} ` : `${DASH} ${GAP} 0 `) + (ROUTE.total + 40).toFixed(0)
-    m.route.setAttribute("stroke-dasharray", dash)
-    m.route.setAttribute("stroke-width", clamp(2.45 * inv, 1.4, 9).toFixed(2))
+    m.route.setAttribute("stroke-dasharray", `${dist.toFixed(1)} ${(ROUTE.total + 40).toFixed(0)}`)
+    m.route.setAttribute("stroke-width", (3 * inv).toFixed(2))
 
     const legStart = ROUTE.doors[ka.stop]
     const legEnd = ROUTE.doors[kb.stop]
@@ -253,7 +206,6 @@ class Scene {
       mark.classList.toggle("is-current", this.stage > 0.55 && Math.abs(waypoint - dist) * s < 10)
       mark.setAttribute("transform", `translate(${mark.dataset.x} ${mark.dataset.y}) scale(${k.toFixed(3)})`)
     }
-    if (g > 0) for (const fire of m.fires) fire.setAttribute("transform", `translate(${fire.dataset.x} ${fire.dataset.y}) scale(${(inv * (vw < 640 ? 0.8 : 1.15)).toFixed(3)})`)
 
     // parchment drawn up behind the words
     this.put("fogB", m.fogB, "opacity", fogB.toFixed(3))
@@ -290,20 +242,6 @@ class Scene {
     }
   }
 
-  /** Khazad-dûm is read by starlight: the leaf turns dark wherever the Skills chapter is on screen. */
-  private paintNight() {
-    const night = this.night
-    const el = this.skills
-    if (!night || !el) return
-    const r = el.getBoundingClientRect()
-    const vh = window.innerHeight
-    const clip = r.bottom <= 0 || r.top >= vh ? "" : `inset(${Math.max(0, r.top).toFixed(0)}px 0 ${Math.max(0, vh - r.bottom).toFixed(0)}px 0)`
-    if (clip === this.clip) return
-    this.clip = clip
-    night.style.display = clip ? "block" : "none"
-    if (clip) night.style.clipPath = clip
-  }
-
   private paintRealm() {
     const { i, t } = this.pair()
     const a = REALMS[KEYFRAMES[i].realm]
@@ -319,23 +257,7 @@ class Scene {
       s.setProperty("--glow", `rgb(${glow.join(",")})`)
       s.setProperty("--accent", `rgb(${accent.join(",")})`)
     }
-    const realm = t < 0.5 ? KEYFRAMES[i].realm : KEYFRAMES[i + 1].realm
-    if (realm !== this.realm) {
-      this.realm = realm
-      this.announce(realm)
-    }
   }
-
-  /** The corner label flickers through runes into the new realm's name. */
-  private announce(realm: number) {
-    const num = document.querySelector<HTMLElement>(".hud-realm-num")
-    const name = document.querySelector<HTMLElement>(".hud-realm-name")
-    const place = document.querySelector<HTMLElement>(".hud-realm-place")
-    if (num) num.textContent = `Realm ${ROMAN[realm]} / ${ROMAN[REALMS.length - 1]}`
-    if (name) decode(name, REALMS[realm].name, 700)
-    if (place) decode(place, REALMS[realm].place, 1100)
-  }
-
 }
 
 export const scene = new Scene()
