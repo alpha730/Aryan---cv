@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="40" viewBox="0 0 36 40">
+  <defs>
+    <radialGradient id="stone" cx=".32" cy=".28" r=".72">
+      <stop stop-color="#fff"/><stop offset=".42" stop-color="#ffdf67"/><stop offset="1" stop-color="#df5b0d"/>
+    </radialGradient>
+    <path id="wood" d="M31 37Q29 39 27 35L20 26Q17 25 16 21L12 18Q5 18 5 10Q7 14 11 14Q17 12 12 6Q19 8 17 15L20 20L22 21L23 25Z"/>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <use href="#wood" stroke="#fff3ca" stroke-width="2.8"/>
+    <use href="#wood" fill="#955225" stroke="#241508" stroke-width="1.6"/>
+    <path d="M29 35L22 25L20 24M17 20L13 16Q9 17 7 14M15 15L16 12" stroke="#e5ae68" fill="none"/>
+    <path d="M15 20L19 17M16.5 22L21 19M26.5 34L29 32" stroke="#321807" stroke-width="2.8"/>
+    <path d="M15 20L19 17M16.5 22L21 19M26.5 34L29 32" stroke="#ffda78" stroke-width="1.35"/>
+    <path d="M19 7L22 4M20 11L24 12M15 4L16 1" stroke="#ffdb65" stroke-width="1.6"/>
+    <circle cx="11" cy="10.5" r="4.1" fill="url(#stone)" stroke="#331e0d" stroke-width="1.35"/>
+    <path d="M2 2L13 5.5L7.5 7.5L5 13Z" fill="#ffdf67" stroke="#201507" stroke-width="1.6"/>
+  </g>
+</svg>
